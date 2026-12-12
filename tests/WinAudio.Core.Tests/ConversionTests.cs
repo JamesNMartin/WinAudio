@@ -3,12 +3,9 @@ using WinAudio.Core;
 
 namespace WinAudio.Core.Tests;
 
-/// <summary>Creates short test sources once, with FFmpeg's built-in signal generators.</summary>
 public sealed class SourceFixture : IDisposable
 {
-    /// <summary>The FFmpeg under test: WINAUDIO_TEST_FFMPEG (a folder) if set, otherwise the one on this PC.</summary>
     public FfmpegLocator.FfmpegPaths Paths { get; }
-    /// <summary>A full FFmpeg used only to generate test sources (needs lavfi and video encoders).</summary>
     public FfmpegLocator.FfmpegPaths Tool { get; }
     public string Dir { get; } = Path.Combine(Path.GetTempPath(), "WinAudioTests", Guid.NewGuid().ToString("N"));
     public Dictionary<string, string> Sources { get; } = [];
@@ -22,19 +19,15 @@ public sealed class SourceFixture : IDisposable
             : FfmpegLocator.Find(underTest) ?? throw new InvalidOperationException($"No ffmpeg.exe and ffprobe.exe in {underTest}.");
         Directory.CreateDirectory(Dir);
 
-        // Stereo 44.1 kHz MP3 with tags and cover art (built in steps so the audio keeps its length).
         Make("plain.mp3", "-f lavfi -i sine=frequency=440:sample_rate=44100:duration=2 -ac 2 -c:a libmp3lame -q:a 4");
         Make("cover.jpg", "-f lavfi -i color=c=red:s=64x64 -frames:v 1");
         Make("stereo_cover.mp3",
             $"-i {Sources["plain.mp3"]} -i {Sources["cover.jpg"]} -map 0:a -map 1:v -c copy -disposition:v:0 attached_pic " +
             "-id3v2_version 3 -metadata title=TestTitle -metadata artist=TestArtist");
-        // 5.1 48 kHz 24-bit FLAC.
         Make("surround51.flac",
             "-f lavfi -i sine=frequency=330:sample_rate=48000:duration=2 " +
             "-af pan=5.1(side)|FL=c0|FR=c0|FC=c0|LFE=c0|SL=c0|SR=c0 -c:a flac -sample_fmt s32 -bits_per_raw_sample 24");
-        // Mono 8 kHz lossy source.
         Make("mono8k.ogg", "-f lavfi -i sine=frequency=500:sample_rate=8000:duration=2 -c:a libvorbis");
-        // 32-bit float 96 kHz stereo WAV.
         Make("float96k.wav",
             "-f lavfi -i sine=frequency=1000:sample_rate=96000:duration=2 -af pan=stereo|c0=c0|c1=c0 -c:a pcm_f32le");
     }
@@ -103,7 +96,6 @@ public sealed class ConversionTests(SourceFixture fx) : IClassFixture<SourceFixt
         var f = FormatCatalog.Get(formatId);
         var output = await ConvertAsync(formatId, "stereo_cover.mp3", new ConversionOptions { Format = f, PresetIndex = preset }, $"p{preset}");
         await AssertPlayable(output, f);
-        // Mono, low sample rate: catches bitrates an encoder rejects for small inputs.
         var mono = await ConvertAsync(formatId, "mono8k.ogg", new ConversionOptions { Format = f, PresetIndex = preset }, $"p{preset}");
         await AssertPlayable(mono, f);
     }

@@ -1,6 +1,5 @@
 namespace WinAudio.Core;
 
-/// <summary>File types the app accepts as input. FFmpeg decodes all of these.</summary>
 public static class SupportedInputs
 {
     public static IReadOnlyList<string> AudioExtensions { get; } =
@@ -24,7 +23,6 @@ public static class SupportedInputs
 
     public static bool IsSupported(string path) => All.Contains(Path.GetExtension(path));
 
-    /// <summary>Expands folders (recursively) into the supported files they contain.</summary>
     public static IEnumerable<(string File, string? Root)> Expand(IEnumerable<string> paths)
     {
         foreach (var p in paths)
@@ -48,8 +46,6 @@ public static class SupportedInputs
             }
             else if (File.Exists(p))
             {
-                // A file dropped directly is accepted even with an unknown
-                // extension: ffprobe decides whether it has audio.
                 yield return (Path.GetFullPath(p), null);
             }
         }

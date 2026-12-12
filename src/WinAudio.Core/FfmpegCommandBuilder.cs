@@ -5,19 +5,14 @@ namespace WinAudio.Core;
 public sealed record ConversionOptions
 {
     public required AudioFormat Format { get; init; }
-    /// <summary>Index into <see cref="AudioFormat.Presets"/>; -1 uses the format's default.</summary>
     public int PresetIndex { get; init; } = -1;
-    /// <summary>Output sample rate in Hz; 0 keeps the source rate.</summary>
     public int SampleRate { get; init; }
-    /// <summary>Output channel count; 0 keeps the source channels.</summary>
     public int Channels { get; init; }
-    /// <summary>EBU R128 loudness normalization to -16 LUFS.</summary>
     public bool Normalize { get; init; }
     public bool KeepMetadata { get; init; } = true;
     public bool KeepCoverArt { get; init; } = true;
 }
 
-/// <summary>Turns a conversion request into an FFmpeg argument list.</summary>
 public static class FfmpegCommandBuilder
 {
     public static List<string> Build(string input, string output, MediaInfo info, ConversionOptions o)
@@ -40,7 +35,6 @@ public static class FfmpegCommandBuilder
             args.AddRange(["-map", $"0:{cover}", "-c:v", "copy", "-disposition:v:0", "attached_pic"]);
 
         args.AddRange(["-map_metadata", o.KeepMetadata ? "0" : "-1"]);
-        // loudnorm resamples to 192 kHz internally, so set the rate explicitly when it runs.
         var rate = ResolveSampleRate(f, o.SampleRate, info.SampleRate, forceExplicit: o.Normalize);
         var ch = ResolveChannels(f, o.Channels, info.Channels);
 
@@ -60,7 +54,6 @@ public static class FfmpegCommandBuilder
         return args;
     }
 
-    /// <summary>Lowers a "-b:a NNNk" preset to what the encoder accepts at this rate and channel count.</summary>
     private static IEnumerable<string> CapBitrate(IReadOnlyList<string> presetArgs, AudioFormat f, int sampleRate, int channels)
     {
         var args = presetArgs.ToList();
@@ -74,7 +67,6 @@ public static class FfmpegCommandBuilder
         return args;
     }
 
-    /// <summary>Picks a PCM codec that keeps the source's bit depth.</summary>
     public static string ResolveCodec(string codec, MediaInfo info)
     {
         if (codec is not (AudioFormat.AutoPcmLittleEndian or AudioFormat.AutoPcmBigEndian))
@@ -84,14 +76,12 @@ public static class FfmpegCommandBuilder
         var isFloat = info.Codec?.StartsWith("pcm_f", StringComparison.Ordinal) == true;
         if (isFloat && e == "le") return "pcm_f32le";
 
-        // Lossy decoders (MP3, AAC, ...) report no bit depth: 16-bit is plenty.
         var bits = info.BitsPerSample ?? 0;
         if (bits <= 16) return $"pcm_s16{e}";
         if (bits <= 24) return $"pcm_s24{e}";
         return $"pcm_s32{e}";
     }
 
-    /// <summary>The -ar value to pass, or null to keep the source rate.</summary>
     public static int? ResolveSampleRate(AudioFormat f, int requested, int source, bool forceExplicit = false)
     {
         var target = requested > 0 ? requested : source;
@@ -108,7 +98,6 @@ public static class FfmpegCommandBuilder
         return requested > 0 || forceExplicit || target != source ? target : null;
     }
 
-    /// <summary>The -ac value to pass, or null to keep the source channels.</summary>
     public static int? ResolveChannels(AudioFormat f, int requested, int source)
     {
         if (f.FixedChannels is int fixedCount) return fixedCount;

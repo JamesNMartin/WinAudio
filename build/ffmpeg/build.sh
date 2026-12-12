@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Builds WinAudio's audio-only FFmpeg for Windows x64. Runs inside the Docker image from ./Dockerfile;
-# start it with build.ps1. Mounts: /src (this folder), /cache (downloads), /work (scratch), /out (result).
-#
-# Licensing: built with --enable-version3 and without --enable-gpl, so the result is LGPL v3.
-# Every external library below is LGPL, BSD, Apache 2.0 or similarly permissive.
 set -euo pipefail
 
 HOST=x86_64-w64-mingw32
@@ -13,7 +8,6 @@ SRC=/work/src
 OUT=/out/win-x64
 JOBS=$(nproc)
 
-# name | version | url | sha256
 SOURCES=(
   "ffmpeg|8.1.2|https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz|464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c"
   "zlib|1.3.1|https://zlib.net/fossils/zlib-1.3.1.tar.gz|9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
@@ -36,7 +30,6 @@ field() { local IFS='|'; read -r -a f <<<"$1"; echo "${f[$2]:-}"; }
 entry() { for s in "${SOURCES[@]}"; do [[ $(field "$s" 0) == "$1" ]] && { echo "$s"; return; }; done; echo "unknown source $1" >&2; exit 1; }
 version() { field "$(entry "$1")" 1; }
 
-# Downloads a source archive into the cache (once) and checks its SHA-256.
 fetch() {
   local e; e=$(entry "$1")
   local version url sha file
@@ -56,7 +49,6 @@ fetch() {
   echo "$file"
 }
 
-# Unpacks a fresh copy of a source into $SRC/<name> and cds into it.
 unpack() {
   local file; file=$(fetch "$1")
   rm -rf "${SRC:?}/$1"; mkdir -p "$SRC/$1"
@@ -67,7 +59,7 @@ unpack() {
 done_marker() { [[ -f $PREFIX/.done-$1 ]]; }
 mark_done() { touch "$PREFIX/.done-$1"; }
 
-autotools_build() { # name, extra configure args...
+autotools_build() {
   local name=$1; shift
   done_marker "$name" && return
   log "Building $name"
@@ -78,7 +70,7 @@ autotools_build() { # name, extra configure args...
   mark_done "$name"
 }
 
-cmake_cross() { # source dir, build dir, extra args...
+cmake_cross() {
   local src=$1 build=$2; shift 2
   cmake -S "$src" -B "$build" -G Ninja \
     -DCMAKE_SYSTEM_NAME=Windows -DCMAKE_SYSTEM_PROCESSOR=x86_64 \
@@ -97,10 +89,7 @@ export LDFLAGS="-L$PREFIX/lib"
 export CFLAGS="-O2"
 export CXXFLAGS="-O2"
 
-# Fetch and verify everything first, so the source list is complete even when libraries are already built.
 for s in "${SOURCES[@]}"; do fetch "$(field "$s" 0)" > /dev/null; done
-
-# ---------------- Dependencies ----------------
 
 if ! done_marker zlib; then
   log "Building zlib"
@@ -131,7 +120,6 @@ fi
 if ! done_marker codec2; then
   log "Building codec2"
   unpack codec2
-  # codec2 generates its codebooks with a tool that must run on the build machine.
   cmake -S . -B build-native -G Ninja -DCMAKE_BUILD_TYPE=Release -DUNITTEST=OFF
   cmake --build build-native --target generate_codebook
   cmake_cross . build-win -DUNITTEST=OFF -DINSTALL_EXAMPLES=OFF \
@@ -144,8 +132,6 @@ if ! done_marker codec2; then
   mark_done codec2
 fi
 
-# Speex and Codec 2 both export lpc_to_lsp/lsp_to_lpc. Both end up in avcodec.dll, so give Codec 2's
-# copies (definitions and its internal calls) their own names.
 if ! done_marker codec2-symbols; then
   log "Renaming clashing Codec 2 symbols"
   $HOST-objcopy \
@@ -186,10 +172,6 @@ if ! done_marker libilbc; then
   mark_done libilbc
 fi
 
-# ---------------- FFmpeg ----------------
-
-# Every native audio decoder, plus the two decoders that need our libraries, plus
-# the image decoders needed to read album art sizes when copying it.
 DECODERS="eightsvx_exp eightsvx_fib aac aac_fixed aac_latm ac3 ac3_fixed acelp_kelvin adpcm_4xm adpcm_adx adpcm_afc
 adpcm_agm adpcm_aica adpcm_argo adpcm_circus adpcm_ct adpcm_dtk adpcm_ea adpcm_ea_maxis_xa adpcm_ea_r1 adpcm_ea_r2
 adpcm_ea_r3 adpcm_ea_xas adpcm_g722 adpcm_g726 adpcm_g726le adpcm_ima_acorn adpcm_ima_alp adpcm_ima_amv adpcm_ima_apc
@@ -212,7 +194,6 @@ wmalossless wmapro wmav1 wmav2 wmavoice xan_dpcm xma1 xma2
 libcodec2 liblc3
 mjpeg png bmp"
 
-# Exactly the encoders WinAudio's format catalog uses.
 ENCODERS="libmp3lame aac flac alac wavpack tta libopus libvorbis wmav2 ac3 eac3 dca truehd mlp mp2
 aptx aptx_hd sbc liblc3 libopencore_amrnb libvo_amrwbenc libspeex libgsm libilbc libcodec2 adpcm_g722 g723_1
 adpcm_ima_wav adpcm_ms adpcm_adx ra_144 dfpwm
@@ -228,8 +209,7 @@ join() { tr -s ' \n' ',' <<<"$1" | sed 's/^,//; s/,$//'; }
 log "Building FFmpeg $(version ffmpeg)"
 unpack ffmpeg
 
-# configure silently ignores names it doesn't know, which would quietly drop a format. Fail instead.
-check_names() { # kind (decoders|encoders|muxers|filters), names
+check_names() {
   local kind=$1 known bad=()
   known=$(./configure --list-$kind | tr -s ' \t' '\n')
   for n in $2; do grep -qx "$n" <<<"$known" || bad+=("$n"); done
@@ -268,8 +248,6 @@ make -j"$JOBS"
 rm -rf /work/ffmpeg-install
 make install
 
-# ---------------- Collect the result ----------------
-
 log "Collecting output"
 rm -rf "$OUT"; mkdir -p "$OUT/licenses"
 cp /work/ffmpeg-install/bin/ffmpeg.exe /work/ffmpeg-install/bin/ffprobe.exe /work/ffmpeg-install/bin/*.dll "$OUT/"
@@ -277,7 +255,7 @@ $HOST-strip --strip-unneeded "$OUT"/*.exe "$OUT"/*.dll
 
 cp COPYING.LGPLv3 "$OUT/licenses/FFmpeg-LGPLv3.txt"
 cp LICENSE.md "$OUT/licenses/FFmpeg-LICENSE.md"
-copy_license() { # name, file in the unpacked source
+copy_license() {
   local f="$SRC/$1/$2"
   if [[ -f $f ]]; then cp "$f" "$OUT/licenses/$1-${2//\//-}.txt"; else echo "WARNING: no license file $f" >&2; fi
 }
@@ -317,7 +295,6 @@ if grep -iqE 'libwinpthread|libgcc|libstdc' /work/imports.txt; then
   echo "ERROR: the build depends on a MinGW runtime DLL that isn't part of Windows." >&2; exit 1
 fi
 
-# Keep the exact source archives next to the build: LGPL requires offering them with the binaries.
 mkdir -p /out/sources
 cut -d'|' -f1,2 /work/sources.lock | sort -u | while IFS='|' read -r n v; do cp "$CACHE/$n-$v".tar.* /out/sources/; done
 

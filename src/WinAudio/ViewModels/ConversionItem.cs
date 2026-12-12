@@ -5,7 +5,6 @@ namespace WinAudio.ViewModels;
 
 public enum ItemState { Reading, Ready, Unsupported, Queued, Converting, Done, Skipped, Failed, Canceled }
 
-/// <summary>One file in the queue.</summary>
 public sealed partial class ConversionItem : ObservableObject
 {
     public ConversionItem(string sourcePath, string? sourceRoot)
@@ -16,7 +15,6 @@ public sealed partial class ConversionItem : ObservableObject
     }
 
     public string SourcePath { get; }
-    /// <summary>The folder the user added that contains this file, if it came from a folder.</summary>
     public string? SourceRoot { get; }
     public string FileName => Path.GetFileName(SourcePath);
     public long SourceSize { get; set; }
@@ -68,18 +66,16 @@ public sealed partial class ConversionItem : ObservableObject
 
     public string StatusGlyph => State switch
     {
-        ItemState.Done => "",        // Completed
-        ItemState.Failed => "",      // ErrorBadge
-        ItemState.Unsupported => "", // Warning
-        ItemState.Skipped => "",     // Forward
-        ItemState.Canceled => "",    // Cancel
-        ItemState.Converting => "",  // Sync
-        ItemState.Queued => "",      // Clock
-        _ => "",                     // Audio
+        ItemState.Done => "",
+        ItemState.Failed => "",
+        ItemState.Unsupported => "",
+        ItemState.Skipped => "",
+        ItemState.Canceled => "",
+        ItemState.Converting => "",
+        ItemState.Queued => "",
+        _ => "",
     };
 
-    // Which colour the status icon uses. The brushes themselves are {ThemeResource}s in XAML,
-    // so they follow light/dark theme changes.
     public bool IsSuccessTone => State == ItemState.Done;
     public bool IsCriticalTone => State is ItemState.Failed or ItemState.Unsupported;
     public bool IsAccentTone => State == ItemState.Converting;

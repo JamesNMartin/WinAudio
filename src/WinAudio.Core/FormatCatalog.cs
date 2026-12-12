@@ -1,6 +1,5 @@
 namespace WinAudio.Core;
 
-/// <summary>Every output format the app offers, in display order.</summary>
 public static class FormatCatalog
 {
     private static readonly int[] Mp3Rates = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
@@ -24,7 +23,6 @@ public static class FormatCatalog
 
     public static IReadOnlyList<AudioFormat> All { get; } =
     [
-        // ---------- Popular ----------
         new()
         {
             Id = "mp3", Name = "MP3", Extension = "mp3", Category = FormatCategory.Popular,
@@ -116,7 +114,6 @@ public static class FormatCatalog
             DefaultPreset = 2, SampleRates = AacRates, SupportsCoverArt = true,
         },
 
-        // ---------- Lossless ----------
         new()
         {
             Id = "wavpack", Name = "WavPack", Extension = "wv", Category = FormatCategory.Lossless,
@@ -143,7 +140,6 @@ public static class FormatCatalog
             Presets = [new("Level 5 (recommended)", ["-compression_level", "5"]), new("Level 8 · smallest", ["-compression_level", "8"])],
         },
 
-        // ---------- Uncompressed ----------
         new()
         {
             Id = "aiff", Name = "AIFF", Extension = "aiff", Category = FormatCategory.Uncompressed,
@@ -185,7 +181,6 @@ public static class FormatCatalog
             Presets = [Pcm("8-bit PCM", "pcm_u8"), Pcm("16-bit PCM", "pcm_s16le")],
         },
 
-        // ---------- Surround & cinema ----------
         new()
         {
             Id = "ac3", Name = "Dolby Digital (AC-3)", Extension = "ac3", Category = FormatCategory.Surround,
@@ -228,7 +223,6 @@ public static class FormatCatalog
             ChannelLayouts = "mono|stereo|2.1|3.0|4.0|5.0|5.1",
         },
 
-        // ---------- Bluetooth ----------
         new()
         {
             Id = "aptx", Name = "aptX", Extension = "aptx", Category = FormatCategory.Bluetooth,
@@ -260,7 +254,6 @@ public static class FormatCatalog
             DefaultPreset = 1, SampleRates = [8000, 16000, 24000, 32000, 48000], MaxChannels = 2,
         },
 
-        // ---------- Voice & telephony ----------
         new()
         {
             Id = "amrnb", Name = "AMR Narrowband", Extension = "amr", Category = FormatCategory.Voice,
@@ -341,7 +334,6 @@ public static class FormatCatalog
             SampleRates = [8000], FixedChannels = 1,
         },
 
-        // ---------- Legacy & specialty ----------
         new()
         {
             Id = "mp2", Name = "MPEG Layer II (MP2)", Extension = "mp2", Category = FormatCategory.Specialty,
@@ -349,7 +341,6 @@ public static class FormatCatalog
             Codec = "mp2", Muxer = "mp2",
             Presets = [Kbps(384), Kbps(320), Kbps(256, "recommended"), Kbps(192), Kbps(128)],
             DefaultPreset = 2, SampleRates = [16000, 22050, 24000, 32000, 44100, 48000], MaxChannels = 2,
-            // Below 32 kHz MP2 switches to MPEG-2 LSF, which tops out at 160 kbps.
             MaxKbps = (rate, _) => rate < 32000 ? 160 : 384,
         },
         new()

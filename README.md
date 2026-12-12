@@ -1,81 +1,49 @@
 # WinAudio
 
-A WinUI 3 audio converter for Windows. Drop in files or whole folders, pick a format, press **Convert**.
+An audio converter for Windows. Drop in files or whole folders, pick a format, press **Convert**.
 
 - **42 output formats**: MP3, AAC/M4A, FLAC, WAV, Opus, Ogg Vorbis, ALAC, WMA, M4B audiobooks, WavPack, TTA,
   Matroska, AIFF, Wave64, CAF, AU, VOC, AC-3, E-AC-3, DTS, TrueHD, MLP, aptX, aptX HD, SBC, LC3, AMR-NB/WB,
   Speex, G.711, G.722, G.723.1, GSM, iLBC, Codec 2, MP2, WebM, ADPCM WAV, ADX, RealAudio, DFPWM.
-- **Reads anything FFmpeg can decode**, including the soundtrack of video files (MP4, MKV, MOV…).
-- **Batch conversion**: folders are scanned recursively; several files are encoded at once (one per CPU core by default).
-- Keeps tags and album art, matches the source bit depth for WAV/AIFF, downmixes or resamples automatically when
-  a format needs it, optional loudness normalization (EBU R128, −16 LUFS).
-- Never overwrites the source. Output goes to a temporary file first, so a failed or canceled conversion leaves nothing behind.
+- **Opens almost any audio file**, and takes the soundtrack from video files (MP4, MKV, MOV…).
+- **Converts many files at once**: add whole folders, and several files are converted side by side.
+- **Keeps your tags and album art**, and can even out loudness across a batch.
+- **Never touches your originals.** A canceled or failed conversion leaves no half-written files behind.
 
-## Requirements
+## Download
 
-- Windows 10 1904x or later (x64 or ARM64; ARM64 runs the bundled FFmpeg under x64 emulation)
-- Docker Desktop, only to build the bundled FFmpeg
+1. Download the latest release from the [Releases page](https://github.com/JamesNMartin/WinAudio/releases/latest):
+   `WinAudio-<version>-win-x64.zip` for most PCs, or `-win-arm64.zip` for ARM PCs (such as Snapdragon laptops).
+2. Unzip it anywhere and run `WinAudio.exe`. Nothing else needs installing.
 
-## Bundled FFmpeg
+Windows may show a SmartScreen warning the first time, because WinAudio isn't code-signed. Choose
+**More info** → **Run anyway**.
 
-FFmpeg is built into WinAudio: an audio-only build ships inside the app (in its `ffmpeg\` folder), so users install nothing.
-It's a custom *build* of a pinned upstream FFmpeg release rather than a fork: no FFmpeg code is changed,
-only the configuration. It contains every audio decoder, the encoders and writers WinAudio offers, and nothing
-for video, hardware or networking.
+Requires Windows 10 version 2004 or later, or Windows 11.
 
-```powershell
-.\build\ffmpeg\build.ps1          # add -Clean to rebuild every library
-```
+## How to use
 
-This cross-compiles FFmpeg and its codec libraries (LAME, Opus, Vorbis, Speex, opencore-amr, vo-amrwbenc,
-GSM, Codec 2, LC3, iLBC, zlib) in Docker and writes:
+1. **Add files**: drag files or folders onto the window, or use **Add files** / **Add folder**.
+   You can also drop files onto `WinAudio.exe`.
+2. **Pick a format and quality** under **Convert to**. The recommended quality is selected for you.
+3. **Choose where to save**: next to the originals, or in a folder you choose (optionally recreating the
+   subfolders of folders you added). If a file with the same name exists, WinAudio keeps both by default.
+4. Press **Convert**. You can cancel at any time.
 
-- `build/ffmpeg/out/win-x64/`: `ffmpeg.exe`, `ffprobe.exe`, their DLLs, `licenses/` and `BUILDINFO.txt`.
-  The app build copies this folder in.
-- `build/ffmpeg/out/sources/`: the exact source archives used.
+**Options** lets you change the sample rate and channels (for example, mix down to stereo), even out loudness,
+choose whether to keep tags and album art, and set how many files are converted at the same time.
 
-**License.** The build uses `--enable-version3` without `--enable-gpl`, so it is LGPL v3; the codec libraries
-are LGPL, BSD, Apache 2.0 or similar. When you distribute WinAudio, include the `licenses` folder (the app
-build does this) and publish the `sources` archives with each release to meet the LGPL's source requirement.
+The ⚙ button in the title bar opens **Settings**, where you can choose a light or dark theme and the window
+background.
 
-The app uses only this built-in copy; it never looks for or asks for an FFmpeg on the PC. Release builds fail
-if it hasn't been built; Debug builds warn, and the app then shows that its audio engine is missing.
+## Uninstall
 
-## Build and run
+Delete the WinAudio folder. To remove your settings too, delete `%LOCALAPPDATA%\WinAudio`.
 
-```powershell
-.\build\ffmpeg\build.ps1          # once, to build the bundled FFmpeg
-dotnet build src/WinAudio/WinAudio.csproj -p:Platform=x64
-.\src\WinAudio\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\WinAudio.exe
-```
+## License and credits
 
-Files or folders passed on the command line (or dropped onto `WinAudio.exe`) are added to the queue.
+WinAudio converts audio with [FFmpeg](https://ffmpeg.org), which is included under the LGPL v3. FFmpeg's license
+and those of the codec libraries it uses are in the app's `ffmpeg\licenses` folder. Their source code is attached
+to each release as `WinAudio-<version>-ffmpeg-sources.zip`.
 
-The app is unpackaged and self-contained for the Windows App SDK, so the output folder runs as-is.
-Open `WinAudio.slnx` in Visual Studio to debug.
-
-## Tests
-
-```powershell
-dotnet test tests/WinAudio.Core.Tests
-```
-
-To test the bundled FFmpeg instead of the one installed on the PC:
-
-```powershell
-$env:WINAUDIO_TEST_FFMPEG = "$PWD\build\ffmpeg\out\win-x64"; dotnet test tests/WinAudio.Core.Tests
-```
-
-Test sources are always generated with an installed full FFmpeg. The tests encode generated audio (stereo with cover art, 24-bit 5.1, mono 8 kHz, 32-bit float 96 kHz)
-into every format and every quality preset, then verify the results with ffprobe.
-
-## Layout
-
-| Path | What |
-|---|---|
-| `src/WinAudio.Core` | Format catalog, FFmpeg command builder, runner, probe, output naming |
-| `src/WinAudio` | WinUI 3 app (MVVM with CommunityToolkit.Mvvm) |
-| `tests/WinAudio.Core.Tests` | xUnit tests against real FFmpeg |
-| `build/ffmpeg` | Docker build of the bundled FFmpeg |
-
-Settings (theme, background material and everything in the side panel) are saved to `%LOCALAPPDATA%\WinAudio\settings.json`.
+Building WinAudio yourself? See [BUILDING.md](BUILDING.md).

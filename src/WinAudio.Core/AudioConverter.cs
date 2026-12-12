@@ -5,12 +5,10 @@ namespace WinAudio.Core;
 
 public sealed class ConversionException(string message) : Exception(message);
 
-/// <summary>Runs FFmpeg for one file and reports progress.</summary>
 public sealed class AudioConverter(string ffmpegPath)
 {
     private static readonly HashSet<Process> Running = [];
 
-    /// <summary>Stops every FFmpeg process this app started (used when the app closes).</summary>
     public static void KillAll()
     {
         lock (Running)
@@ -22,11 +20,6 @@ public sealed class AudioConverter(string ffmpegPath)
         }
     }
 
-    /// <summary>
-    /// Converts <paramref name="input"/> to <paramref name="output"/>. Writes to a temporary
-    /// file first, so a failed or canceled run never leaves a half-written output behind.
-    /// </summary>
-    /// <param name="progress">Receives 0.0–1.0.</param>
     public async Task ConvertAsync(
         string input, string output, MediaInfo info, ConversionOptions options,
         IProgress<double>? progress = null, CancellationToken ct = default)
@@ -62,7 +55,6 @@ public sealed class AudioConverter(string ffmpegPath)
             };
             p.OutputDataReceived += (_, e) =>
             {
-                // -progress writes key=value lines; out_time_us is the encoded position.
                 var line = e.Data;
                 if (line is null || progress is null) return;
                 if (line.StartsWith("out_time_us=", StringComparison.Ordinal) && totalUs > 0 &&
@@ -96,7 +88,7 @@ public sealed class AudioConverter(string ffmpegPath)
             {
                 lock (Running) Running.Remove(p);
             }
-            p.WaitForExit(); // flush redirected streams
+            p.WaitForExit();
 
             if (p.ExitCode != 0 || !File.Exists(temp) || new FileInfo(temp).Length == 0)
             {
@@ -125,7 +117,6 @@ public sealed class AudioConverter(string ffmpegPath)
 
 public static class FfmpegErrors
 {
-    /// <summary>Shortens FFmpeg's stderr to the lines a user can act on.</summary>
     public static string Clean(string stderr, int exitCode = 0)
     {
         var lines = stderr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

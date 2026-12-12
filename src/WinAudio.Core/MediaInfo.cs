@@ -4,7 +4,6 @@ using System.Text.Json;
 
 namespace WinAudio.Core;
 
-/// <summary>What ffprobe found in a source file.</summary>
 public sealed record MediaInfo
 {
     public string ContainerName { get; init; } = "";
@@ -15,9 +14,7 @@ public sealed record MediaInfo
     public int SampleRate { get; init; }
     public int Channels { get; init; }
     public int? BitsPerSample { get; init; }
-    /// <summary>Absolute stream index of the first audio stream; null if the file has no audio.</summary>
     public int? AudioStreamIndex { get; init; }
-    /// <summary>Absolute stream index of embedded cover art, if any.</summary>
     public int? CoverStreamIndex { get; init; }
 
     public bool HasAudio => AudioStreamIndex is not null;
@@ -59,7 +56,6 @@ public sealed record MediaInfo
     };
 }
 
-/// <summary>Reads file details with ffprobe.</summary>
 public sealed class MediaProber(string ffprobePath)
 {
     public async Task<MediaInfo> ProbeAsync(string path, CancellationToken ct = default)
@@ -90,7 +86,6 @@ public sealed class MediaProber(string ffprobePath)
         var err = await stderrTask.ConfigureAwait(false);
         if (p.ExitCode != 0 || string.IsNullOrWhiteSpace(json))
         {
-            // ffprobe prefixes errors with the file path; the user already sees the file name.
             var reason = FfmpegErrors.Clean(err.Replace(path + ": ", "", StringComparison.OrdinalIgnoreCase));
             throw new InvalidDataException(string.IsNullOrWhiteSpace(err) ? "Not a readable media file." : reason);
         }

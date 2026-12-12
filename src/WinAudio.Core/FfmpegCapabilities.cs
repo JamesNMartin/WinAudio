@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace WinAudio.Core;
 
-/// <summary>What a particular ffmpeg.exe can encode and write, read from its -encoders and -muxers lists.</summary>
 public sealed partial class FfmpegCapabilities
 {
     private readonly HashSet<string> _encoders;
@@ -16,23 +15,19 @@ public sealed partial class FfmpegCapabilities
         Version = version;
     }
 
-    /// <summary>The version string from "ffmpeg -version", e.g. "8.1.2".</summary>
     public string Version { get; }
 
     public bool HasEncoder(string name) => _encoders.Contains(name);
     public bool HasMuxer(string name) => _muxers.Contains(name);
 
-    /// <summary>A preset works if its codec (or the format's) can be encoded.</summary>
     public bool Supports(AudioFormat format, QualityPreset preset) =>
         CodecsFor(preset.Codec ?? format.Codec).Any(HasEncoder);
 
-    /// <summary>A format is offered if its muxer exists and at least one of its presets can be encoded.</summary>
     public bool Supports(AudioFormat format) =>
         HasMuxer(format.Muxer) && format.Presets.Any(p => Supports(format, p));
 
     private static IEnumerable<string> CodecsFor(string codec) => codec switch
     {
-        // "Match source bit depth" can pick any of these; the common one is required.
         AudioFormat.AutoPcmLittleEndian => ["pcm_s16le"],
         AudioFormat.AutoPcmBigEndian => ["pcm_s16be"],
         _ => [codec],
@@ -40,7 +35,6 @@ public sealed partial class FfmpegCapabilities
 
     public static async Task<FfmpegCapabilities> ReadAsync(string ffmpegPath, CancellationToken ct = default)
     {
-        // An encoder can be requested by its own name or by its codec's name ("g722" or "adpcm_g722").
         var encoderText = await RunAsync(ffmpegPath, "-encoders", ct).ConfigureAwait(false);
         var encoders = Parse(encoderText, EncoderLine()).Concat(Parse(encoderText, EncoderCodec()));
         var muxers = Parse(await RunAsync(ffmpegPath, "-muxers", ct).ConfigureAwait(false), MuxerLine());
@@ -70,15 +64,12 @@ public sealed partial class FfmpegCapabilities
         return await stdout.ConfigureAwait(false);
     }
 
-    // " A....D libmp3lame   libmp3lame MP3 ..." (type letter, then five flag columns)
     [GeneratedRegex(@"^ [VAS][\.A-Z]{5} (\S+)")]
     private static partial Regex EncoderLine();
 
-    // "... G.722 ADPCM (codec adpcm_g722)"
     [GeneratedRegex(@"^ [VAS][\.A-Z]{5} \S+ .*\(codec (\S+)\)\s*$")]
     private static partial Regex EncoderCodec();
 
-    // "  E  mp3   MP3 (MPEG audio layer 3)" or " DE  wav ..."
     [GeneratedRegex(@"^ [D ]E[ d]? +(\S+)")]
     private static partial Regex MuxerLine();
 

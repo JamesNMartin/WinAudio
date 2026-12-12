@@ -17,13 +17,10 @@ public sealed class AppSettings
     public bool PreserveFolderStructure { get; set; } = true;
     public ExistingFilePolicy ExistingFilePolicy { get; set; } = ExistingFilePolicy.Rename;
     public int ParallelJobs { get; set; }
-    /// <summary>0 = follow Windows, 1 = light, 2 = dark.</summary>
     public int Theme { get; set; }
-    /// <summary>0 = Acrylic, 1 = Mica, 2 = Mica Alt, 3 = solid.</summary>
     public int Backdrop { get; set; }
 }
 
-/// <summary>Saves settings as JSON under %LOCALAPPDATA%\WinAudio.</summary>
 public static class SettingsStore
 {
     private static readonly string FilePath = Path.Combine(

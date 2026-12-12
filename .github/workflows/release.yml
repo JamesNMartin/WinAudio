@@ -1,0 +1,163 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ffmpeg:
+    name: Built-in FFmpeg
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Work out the version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $v = $env:GITHUB_REF_NAME -replace '^v', ''
+          } else {
+            $v = ([xml](Get-Content src/WinAudio/WinAudio.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            $v = "$v-ci.$env:GITHUB_RUN_NUMBER"
+          }
+          if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "'$env:GITHUB_REF_NAME' isn't a version tag like v1.2.0" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v"
+
+      - name: Restore FFmpeg from cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: build/ffmpeg/out
+          key: ffmpeg-${{ hashFiles('build/ffmpeg/Dockerfile', 'build/ffmpeg/build.sh', 'build/ffmpeg/build.ps1') }}
+
+      - name: Build FFmpeg
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./build/ffmpeg/build.ps1
+
+      - name: Upload FFmpeg for the app build
+        uses: actions/upload-artifact@v5
+        with:
+          name: ffmpeg-win-x64
+          path: build/ffmpeg/out/win-x64
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Package FFmpeg sources
+        run: |
+          mkdir -p dist
+          cd build/ffmpeg/out/sources
+          zip -q -r "$GITHUB_WORKSPACE/dist/WinAudio-${{ steps.version.outputs.version }}-ffmpeg-sources.zip" .
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: WinAudio-${{ steps.version.outputs.version }}-ffmpeg-sources
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  app:
+    name: App (${{ matrix.arch }})
+    needs: ffmpeg
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - arch: x64
+            rid: win-x64
+            test: true
+          - arch: ARM64
+            rid: win-arm64
+            test: false
+    env:
+      VERSION: ${{ needs.ffmpeg.outputs.version }}
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Get the built-in FFmpeg
+        uses: actions/download-artifact@v5
+        with:
+          name: ffmpeg-win-x64
+          path: build/ffmpeg/out/win-x64
+
+      - name: Install a full FFmpeg for the tests
+        if: matrix.test
+        run: choco install ffmpeg --no-progress -y
+
+      - name: Test
+        if: matrix.test
+        env:
+          WINAUDIO_TEST_FFMPEG: ${{ github.workspace }}\build\ffmpeg\out\win-x64
+        run: dotnet test tests/WinAudio.Core.Tests -c Release --logger "console;verbosity=minimal"
+
+      - name: Publish
+        run: >
+          dotnet publish src/WinAudio/WinAudio.csproj
+          -c Release -r ${{ matrix.rid }} -p:Platform=${{ matrix.arch }} --self-contained
+          -p:Version=${{ env.VERSION }}
+          -o publish/WinAudio
+
+      - name: Check the package
+        shell: pwsh
+        run: |
+          foreach ($f in 'WinAudio.exe', 'ffmpeg\ffmpeg.exe', 'ffmpeg\ffprobe.exe', 'ffmpeg\licenses') {
+            if (-not (Test-Path "publish/WinAudio/$f")) { throw "The published app is missing $f" }
+          }
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path publish/WinAudio -DestinationPath "dist/WinAudio-$env:VERSION-${{ matrix.rid }}.zip"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: WinAudio-${{ env.VERSION }}-${{ matrix.rid }}
+          path: dist/*.zip
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: GitHub release
+    if: github.ref_type == 'tag'
+    needs: [ffmpeg, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.ffmpeg.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: WinAudio-*
+          path: dist
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          [[ $VERSION == *-* ]] && prerelease=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "WinAudio $VERSION" \
+            --generate-notes \
+            "${prerelease[@]}"

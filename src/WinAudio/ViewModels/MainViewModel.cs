@@ -13,7 +13,6 @@ public sealed record Choice(string Label, int Value)
     public override string ToString() => Label;
 }
 
-/// <summary>State and logic behind the main window. All members run on the UI thread.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly int[] CommonRates = [8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000, 176400, 192000];
@@ -59,21 +58,16 @@ public sealed partial class MainViewModel : ObservableObject
         _ = DetectFfmpegAsync();
     }
 
-    /// <summary>Set by the window: shows a folder picker and returns the chosen path.</summary>
     public Func<Task<string?>>? PickFolder { get; set; }
 
     public ObservableCollection<ConversionItem> Items { get; } = [];
-    /// <summary>The formats the current FFmpeg can produce (all of them until it has been checked).</summary>
     [ObservableProperty]
     public partial IReadOnlyList<AudioFormat> Formats { get; set; }
     public IReadOnlyList<Choice> ChannelOptions { get; }
 
-    // One encode is mostly single-threaded, so run about one per core.
     public static int MaxParallelJobs => Math.Max(1, Environment.ProcessorCount);
     private static int DefaultParallelJobs => Math.Clamp(Environment.ProcessorCount - 1, 1, 16);
     public string CoreCountText => $"This PC has {Environment.ProcessorCount} logical processors.";
-
-    // ---------------- Format and quality ----------------
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedFormat), nameof(FormatDescription), nameof(ChannelsEnabled), nameof(CoverArtSupported), nameof(FormatHint))]
@@ -116,7 +110,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSelectedFormatIndexChanged(int value)
     {
-        // The ComboBox reports -1 while its list is being replaced; keep the current settings.
         if (value < 0 || _swappingFormats) return;
         var f = SelectedFormat;
         var previousRate = SampleRateOptions.ElementAtOrDefault(SelectedSampleRateIndex)?.Value ?? _settings.SampleRate;
@@ -141,7 +134,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (!_loading && !_swappingFormats && CatalogPresetIndex is int i) _settings.PresetByFormat[SelectedFormat.Id] = i;
     }
 
-    /// <summary>The selected preset's index in the format's full preset list.</summary>
     private int? CatalogPresetIndex
     {
         get
@@ -150,8 +142,6 @@ public sealed partial class MainViewModel : ObservableObject
             return preset is null ? null : SelectedFormat.Presets.ToList().IndexOf(preset);
         }
     }
-
-    // ---------------- Options ----------------
 
     [ObservableProperty]
     public partial bool Normalize { get; set; }
@@ -180,8 +170,6 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     public partial double ParallelJobs { get; set; }
 
-    // ---------------- Status ----------------
-
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(CanStart), nameof(ConvertButtonText), nameof(CanEditQueue))]
     public partial bool IsBusy { get; set; }
@@ -199,7 +187,6 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(CanStart))]
     public partial bool FfmpegMissing { get; set; }
 
-    /// <summary>Which FFmpeg is in use, for the About section of Settings.</summary>
     [ObservableProperty]
     public partial string EngineDescription { get; set; } = "";
 
@@ -207,13 +194,9 @@ public sealed partial class MainViewModel : ObservableObject
         $"WinAudio {typeof(MainViewModel).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
             .OfType<System.Reflection.AssemblyInformationalVersionAttribute>().FirstOrDefault()?.InformationalVersion.Split('+')[0] ?? "1.0"}";
 
-    // ---------------- Appearance ----------------
-
-    /// <summary>0 = follow Windows, 1 = light, 2 = dark.</summary>
     [ObservableProperty]
     public partial int ThemeIndex { get; set; }
 
-    /// <summary>0 = Acrylic, 1 = Mica, 2 = Mica Alt, 3 = solid.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSolidBackground))]
     public partial int BackdropIndex { get; set; }
@@ -289,9 +272,6 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(QueueSummary));
     }
 
-    // ---------------- FFmpeg ----------------
-
-    /// <summary>Loads the built-in FFmpeg and works out which formats it can produce.</summary>
     public async Task DetectFfmpegAsync()
     {
         var found = FfmpegLocator.FindBuiltIn();
@@ -318,7 +298,6 @@ public sealed partial class MainViewModel : ObservableObject
             item.ProbeTask = ProbeAsync(item);
     }
 
-    /// <summary>Replaces the format list, keeping the current selection when it is still available.</summary>
     private void ApplyFormatList(IReadOnlyList<AudioFormat> formats)
     {
         if (formats.Count == 0) formats = FormatCatalog.All;
@@ -340,8 +319,6 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(ChannelsEnabled));
         OnPropertyChanged(nameof(CoverArtSupported));
     }
-
-    // ---------------- Queue ----------------
 
     public async Task AddPathsAsync(IEnumerable<string> paths)
     {
@@ -416,8 +393,6 @@ public sealed partial class MainViewModel : ObservableObject
             Items.Remove(i);
     }
 
-    // ---------------- Conversion ----------------
-
     public void Cancel()
     {
         _cts?.Cancel();
@@ -440,7 +415,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         var batch = PendingItems.ToList();
-        if (batch.Count == 0) batch = Items.Where(i => i.CanConvert).ToList(); // "Convert again"
+        if (batch.Count == 0) batch = Items.Where(i => i.CanConvert).ToList();
         if (batch.Count == 0) return;
 
         SaveSettings();
@@ -506,7 +481,6 @@ public sealed partial class MainViewModel : ObservableObject
                 return;
             }
 
-            // Runs on the UI thread, so the reserved-name set needs no lock.
             var output = OutputPlanner.Plan(item.SourcePath, item.SourceRoot, options.Format, outputSettings, reserved);
             if (output is null)
             {
@@ -568,8 +542,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     private static string FormatElapsed(TimeSpan t) =>
         t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes}m {t.Seconds}s" : $"{t.TotalSeconds:0.0}s";
-
-    // ---------------- Settings ----------------
 
     public void SaveSettings()
     {

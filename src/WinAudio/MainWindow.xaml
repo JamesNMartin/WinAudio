@@ -8,13 +8,11 @@
     Title="WinAudio">
 
     <Grid RowDefinitions="Auto,*">
-        <!-- Behind everything; shown only when the "Solid" background is chosen. -->
         <Border
             Grid.RowSpan="2"
             Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
             Visibility="{x:Bind ViewModel.IsSolidBackground, Mode=OneWay}" />
 
-        <!-- Height matches the tall (48px) caption buttons set in MainWindow.xaml.cs -->
         <TitleBar x:Name="AppTitleBar" Title="WinAudio" Subtitle="Audio converter" Height="48">
             <TitleBar.IconSource>
                 <ImageIconSource ImageSource="ms-appx:///Assets/WinAudio.png" />
@@ -44,7 +42,6 @@
             OpenPaneLength="360"
             PaneBackground="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
 
-            <!-- ============ Settings pane ============ -->
             <SplitView.Pane>
                 <Grid RowDefinitions="Auto,*" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1,1,0,0">
                     <Grid ColumnDefinitions="*,Auto" Padding="24,16,12,8">
@@ -103,7 +100,6 @@
 
         <Grid ColumnDefinitions="*,380" ColumnSpacing="12" Padding="16,0,16,16">
 
-            <!-- ============ Queue ============ -->
             <Grid RowDefinitions="Auto,Auto,*">
                 <InfoBar
                     IsOpen="{x:Bind ViewModel.FfmpegMissing, Mode=OneWay}"
@@ -246,7 +242,6 @@
                         </ListView.ItemTemplate>
                     </ListView>
 
-                    <!-- Empty state -->
                     <StackPanel
                         Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
                         HorizontalAlignment="Center"
@@ -268,7 +263,6 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Shown while dragging over the list -->
                     <Border
                         x:Name="DropOverlay"
                         Visibility="Collapsed"
@@ -285,7 +279,6 @@
                 </Grid>
             </Grid>
 
-            <!-- ============ Settings ============ -->
             <Grid
                 Grid.Column="1"
                 RowDefinitions="*,Auto"

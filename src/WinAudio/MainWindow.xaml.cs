@@ -42,7 +42,6 @@ public sealed partial class MainWindow : Window
         ViewModel.PickFolder = PickFolderAsync;
         ApplyTheme();
         ApplyBackdrop();
-        // Also fires when Windows switches between light and dark while "Use system setting" is chosen.
         if (Content is FrameworkElement root) root.ActualThemeChanged += (_, _) => UpdateCaptionButtons();
         ViewModel.PropertyChanged += (_, e) =>
         {
@@ -57,8 +56,6 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    // ---------------- Appearance ----------------
-
     private void ApplyTheme()
     {
         var theme = ViewModel.ThemeIndex switch
@@ -71,10 +68,6 @@ public sealed partial class MainWindow : Window
         UpdateCaptionButtons();
     }
 
-    /// <summary>
-    /// Colors the minimize/maximize/close buttons to match the app's actual theme. Windows draws them
-    /// for its own theme otherwise, which is wrong when the app is set to the opposite one.
-    /// </summary>
     private void UpdateCaptionButtons()
     {
         if (Content is not FrameworkElement root) return;
@@ -111,8 +104,6 @@ public sealed partial class MainWindow : Window
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
-
-    // ---------------- Adding files ----------------
 
     private async void AddFiles_Click(object sender, RoutedEventArgs e)
     {
@@ -195,8 +186,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    // ---------------- Queue items ----------------
-
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is ConversionItem item)
@@ -208,8 +197,6 @@ public sealed partial class MainWindow : Window
         if ((sender as FrameworkElement)?.DataContext is ConversionItem { OutputPath: { } path } && File.Exists(path))
             Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true });
     }
-
-    // ---------------- Settings panel ----------------
 
     private async void BrowseOutput_Click(object sender, RoutedEventArgs e)
     {

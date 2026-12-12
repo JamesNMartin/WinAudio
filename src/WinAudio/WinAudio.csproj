@@ -13,7 +13,6 @@
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
     <UseWinUI>true</UseWinUI>
-    <!-- Unpackaged, and the Windows App SDK runtime ships with the app: just run WinAudio.exe. -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <EnableMsixTooling>true</EnableMsixTooling>
@@ -27,7 +26,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
   </ItemGroup>
@@ -36,8 +36,6 @@
     <ProjectReference Include="..\WinAudio.Core\WinAudio.Core.csproj" />
   </ItemGroup>
 
-  <!-- Built-in FFmpeg: the audio-only LGPL build made by build\ffmpeg\build.ps1, copied to an ffmpeg\ folder
-       inside the app. The app uses only this copy. It's x64; ARM64 Windows runs it under emulation. -->
   <PropertyGroup>
     <BundledFfmpegDir>$(MSBuildThisFileDirectory)..\..\build\ffmpeg\out\win-x64\</BundledFfmpegDir>
   </PropertyGroup>

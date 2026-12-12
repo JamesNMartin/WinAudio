@@ -1,11 +1,9 @@
 namespace WinAudio.Core;
 
-/// <summary>Finds ffmpeg.exe and ffprobe.exe on this machine.</summary>
 public static class FfmpegLocator
 {
     public sealed record FfmpegPaths(string Ffmpeg, string Ffprobe);
 
-    /// <summary>The FFmpeg built into WinAudio: the ffmpeg folder next to the app. This is the only one the app uses.</summary>
     public static FfmpegPaths? FindBuiltIn()
     {
         var dir = Path.Combine(AppContext.BaseDirectory, "ffmpeg");
@@ -14,11 +12,6 @@ public static class FfmpegLocator
         return File.Exists(ffmpeg) && File.Exists(ffprobe) ? new FfmpegPaths(ffmpeg, ffprobe) : null;
     }
 
-    /// <summary>
-    /// Searches this PC for an FFmpeg (used by the tests and tooling, not by the app).
-    /// Returns the first location that has both ffmpeg.exe and ffprobe.exe.
-    /// </summary>
-    /// <param name="preferred">A user-chosen ffmpeg.exe path or folder, checked first.</param>
     public static FfmpegPaths? Find(string? preferred = null)
     {
         foreach (var dir in CandidateDirectories(preferred))
@@ -45,8 +38,6 @@ public static class FfmpegLocator
         yield return Path.Combine(appDir, "ffmpeg", "bin");
         yield return appDir;
 
-        // PATH, both process and the user/machine values (a GUI app started
-        // before a winget install won't see the updated process PATH).
         var pathVars = new[]
         {
             Environment.GetEnvironmentVariable("PATH"),

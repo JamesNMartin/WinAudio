@@ -1,11 +1,3 @@
-<#
-.SYNOPSIS
-  Builds WinAudio's audio-only FFmpeg (Windows x64, LGPL v3) with Docker.
-.DESCRIPTION
-  Output goes to build/ffmpeg/out/win-x64 (bundled into the app by WinAudio.csproj) and the exact
-  source archives used go to build/ffmpeg/out/sources (publish these alongside any release).
-  Downloads are cached in build/ffmpeg/.cache. Use -Clean to rebuild every library from scratch.
-#>
 param([switch]$Clean)
 $ErrorActionPreference = 'Stop'
 
@@ -19,7 +11,6 @@ if ($Clean) { docker volume rm -f $workVolume | Out-Null }
 docker build -t $image $root
 if ($LASTEXITCODE) { throw 'docker build failed' }
 
-# Scratch space lives in a Docker volume: compiling on the Linux filesystem is much faster than on a Windows mount.
 docker run --rm `
   -v "${root}:/src:ro" `
   -v "${root}/.cache:/cache" `
