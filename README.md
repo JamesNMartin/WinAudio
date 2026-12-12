@@ -42,7 +42,9 @@ Delete the WinAudio folder. To remove your settings too, delete `%LOCALAPPDATA%\
 
 ## License and credits
 
-WinAudio converts audio with [FFmpeg](https://ffmpeg.org), which is included under the LGPL v3. FFmpeg's license
+WinAudio is released under the [MIT License](LICENSE).
+
+It converts audio with [FFmpeg](https://ffmpeg.org), which is included under the LGPL v3. FFmpeg's license
 and those of the codec libraries it uses are in the app's `ffmpeg\licenses` folder. Their source code is attached
 to each release as `WinAudio-<version>-ffmpeg-sources.zip`.
 

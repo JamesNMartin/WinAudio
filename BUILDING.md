@@ -46,8 +46,10 @@ the results with ffprobe. Without `WINAUDIO_TEST_FFMPEG`, the installed FFmpeg i
 
 ## Releases
 
-`.github/workflows/release.yml` builds releases on GitHub Actions:
+`.github/workflows/release.yml` builds WinAudio on GitHub Actions:
 
+- **Every push to `main` and every pull request** builds and tests both architectures. The zips are kept as
+  artifacts of the run.
 - **Push a version tag** such as `v1.2.0` (or `v1.2.0-beta.1` for a pre-release) to build, test and publish a
   GitHub release. The tag sets the app's version.
 - **Run the workflow by hand** from the Actions tab to build and test without releasing. The zips are kept as
