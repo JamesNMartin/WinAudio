@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+artifacts/
+TestResults/
+
+# Bundled FFmpeg build output and download cache
+build/ffmpeg/out/
+build/ffmpeg/.cache/
