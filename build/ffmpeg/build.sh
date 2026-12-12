@@ -9,18 +9,18 @@ OUT=/out/win-x64
 JOBS=$(nproc)
 
 SOURCES=(
-  "ffmpeg|8.1.2|https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz|464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c"
-  "zlib|1.3.1|https://zlib.net/fossils/zlib-1.3.1.tar.gz|9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23"
-  "lame|3.100|https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz|ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e"
-  "libogg|1.3.5|https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.xz|c4d91be36fc8e54deae7575241e03f4211eb102afb3fc0775fbbc1b740016705"
-  "libvorbis|1.3.7|https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.xz|b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b"
-  "opus|1.5.2|https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz|65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1"
-  "speex|1.2.1|https://downloads.xiph.org/releases/speex/speex-1.2.1.tar.gz|4b44d4f2b38a370a2d98a78329fefc56a0cf93d1c1be70029217baae6628feea"
-  "opencore-amr|0.1.6|https://downloads.sourceforge.net/project/opencore-amr/opencore-amr/opencore-amr-0.1.6.tar.gz|483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1"
-  "vo-amrwbenc|0.1.3|https://downloads.sourceforge.net/project/opencore-amr/vo-amrwbenc/vo-amrwbenc-0.1.3.tar.gz|5652b391e0f0e296417b841b02987d3fd33e6c0af342c69542cbb016a71d9d4e"
-  "gsm|1.0.22|https://www.quut.com/gsm/gsm-1.0.22.tar.gz|f0072e91f6bb85a878b2f6dbf4a0b7c850c4deb8049d554c65340b3bf69df0ac"
-  "codec2|1.2.0|https://github.com/drowe67/codec2/archive/refs/tags/1.2.0.tar.gz|cbccae52b2c2ecc5d2757e407da567eb681241ff8dadce39d779a7219dbcf449"
-  "liblc3|1.1.3|https://github.com/google/liblc3/archive/refs/tags/v1.1.3.tar.gz|276752ff54ce6a77d54ec133397b9d7e71f90caf3d9afa32d8b0e891b8ecb8af"
+  "ffmpeg|8.1.2|https://ffmpeg.org/releases/ffmpeg-8.1.2.tar.xz|464beb5e7bf0c311e68b45ae2f04e9cc2af88851abb4082231742a74d97b524c|https://deb.debian.org/debian/pool/main/f/ffmpeg/ffmpeg_8.1.2.orig.tar.xz"
+  "zlib|1.3.1|https://zlib.net/fossils/zlib-1.3.1.tar.gz|9a93b2b7dfdac77ceba5a558a580e74667dd6fede4585b91eefb60f03b72df23|https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz"
+  "lame|3.100|https://downloads.sourceforge.net/project/lame/lame/3.100/lame-3.100.tar.gz|ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e|https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz"
+  "libogg|1.3.5|https://downloads.xiph.org/releases/ogg/libogg-1.3.5.tar.xz|c4d91be36fc8e54deae7575241e03f4211eb102afb3fc0775fbbc1b740016705|https://github.com/xiph/ogg/releases/download/v1.3.5/libogg-1.3.5.tar.xz"
+  "libvorbis|1.3.7|https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.xz|b33cc4934322bcbf6efcbacf49e3ca01aadbea4114ec9589d1b1e9d20f72954b|https://github.com/xiph/vorbis/releases/download/v1.3.7/libvorbis-1.3.7.tar.xz"
+  "opus|1.5.2|https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz|65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1|https://github.com/xiph/opus/releases/download/v1.5.2/opus-1.5.2.tar.gz"
+  "speex|1.2.1|https://downloads.xiph.org/releases/speex/speex-1.2.1.tar.gz|4b44d4f2b38a370a2d98a78329fefc56a0cf93d1c1be70029217baae6628feea|https://deb.debian.org/debian/pool/main/s/speex/speex_1.2.1.orig.tar.gz"
+  "opencore-amr|0.1.6|https://downloads.sourceforge.net/project/opencore-amr/opencore-amr/opencore-amr-0.1.6.tar.gz|483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1|https://deb.debian.org/debian/pool/main/o/opencore-amr/opencore-amr_0.1.6.orig.tar.gz"
+  "vo-amrwbenc|0.1.3|https://downloads.sourceforge.net/project/opencore-amr/vo-amrwbenc/vo-amrwbenc-0.1.3.tar.gz|5652b391e0f0e296417b841b02987d3fd33e6c0af342c69542cbb016a71d9d4e|https://deb.debian.org/debian/pool/main/v/vo-amrwbenc/vo-amrwbenc_0.1.3.orig.tar.gz"
+  "gsm|1.0.22|https://www.quut.com/gsm/gsm-1.0.22.tar.gz|f0072e91f6bb85a878b2f6dbf4a0b7c850c4deb8049d554c65340b3bf69df0ac|https://deb.debian.org/debian/pool/main/libg/libgsm/libgsm_1.0.22.orig.tar.gz"
+  "codec2|1.2.0|https://github.com/drowe67/codec2/archive/refs/tags/1.2.0.tar.gz|cbccae52b2c2ecc5d2757e407da567eb681241ff8dadce39d779a7219dbcf449|https://codeload.github.com/drowe67/codec2/tar.gz/refs/tags/1.2.0"
+  "liblc3|1.1.3|https://github.com/google/liblc3/archive/refs/tags/v1.1.3.tar.gz|276752ff54ce6a77d54ec133397b9d7e71f90caf3d9afa32d8b0e891b8ecb8af|https://codeload.github.com/google/liblc3/tar.gz/refs/tags/v1.1.3"
   "libilbc|3.0.4|https://github.com/TimothyGu/libilbc/releases/download/v3.0.4/libilbc-3.0.4.tar.gz|6820081a5fc58f86c119890f62cac53f957adb40d580761947a0871cea5e728f"
 )
 
@@ -32,20 +32,22 @@ version() { field "$(entry "$1")" 1; }
 
 fetch() {
   local e; e=$(entry "$1")
-  local version url sha file
-  version=$(field "$e" 1); url=$(field "$e" 2); sha=$(field "$e" 3)
+  local version url sha mirrors file u
+  version=$(field "$e" 1); url=$(field "$e" 2); sha=$(field "$e" 3); mirrors=$(field "$e" 4)
   file="$CACHE/$1-$version.tar.${url##*.tar.}"
+  if [[ -s $file && $(sha256sum "$file" | cut -d' ' -f1) != "$sha" ]]; then rm -f "$file"; fi
   if [[ ! -s $file ]]; then
-    log "Downloading $1 $version"
-    curl -fL --retry 3 -o "$file.tmp" "$url"
-    mv "$file.tmp" "$file"
+    for u in $url $mirrors; do
+      log "Downloading $1 $version from $u"
+      if curl -fsSL --retry 3 -o "$file.tmp" "$u" && [[ $(sha256sum "$file.tmp" | cut -d' ' -f1) == "$sha" ]]; then
+        mv "$file.tmp" "$file"; break
+      fi
+      echo "Download from $u failed or didn't match SHA-256 $sha" >&2
+      rm -f "$file.tmp"
+    done
+    [[ -s $file ]] || { echo "Could not download $1 $version from any source" >&2; exit 1; }
   fi
-  local actual; actual=$(sha256sum "$file" | cut -d' ' -f1)
-  if [[ -n $sha && $sha != "$actual" ]]; then
-    echo "SHA-256 mismatch for $file: expected $sha, got $actual" >&2; exit 1
-  fi
-  [[ -z $sha ]] && echo "NOTE: $1 $version is not pinned yet; sha256 $actual" >&2
-  echo "$1|$version|$url|$actual" >> /work/sources.lock
+  echo "$1|$version|$url|$sha" >> /work/sources.lock
   echo "$file"
 }
 

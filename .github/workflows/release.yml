@@ -41,7 +41,7 @@ jobs:
 
       - name: Restore FFmpeg from cache
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: build/ffmpeg/out
           key: ffmpeg-${{ hashFiles('build/ffmpeg/Dockerfile', 'build/ffmpeg/build.sh', 'build/ffmpeg/build.ps1') }}
