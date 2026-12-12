@@ -11,13 +11,6 @@ A WinUI 3 audio converter for Windows. Drop in files or whole folders, pick a fo
   a format needs it, optional loudness normalization (EBU R128, −16 LUFS).
 - Never overwrites the source. Output goes to a temporary file first, so a failed or canceled conversion leaves nothing behind.
 
-## About the GPU
-
-No mainstream audio codec has a GPU encoder. NVENC, AMF and Quick Sync encode video only, and every
-GPU filter in FFmpeg works on video frames. Audio encoding is also light work that doesn't benefit from a GPU:
-moving the samples to the GPU and back would take longer than encoding them on the CPU. WinAudio speeds up
-batches by running many encodes in parallel across all CPU cores instead.
-
 ## Requirements
 
 - Windows 10 1904x or later (x64 or ARM64; ARM64 runs the bundled FFmpeg under x64 emulation)
