@@ -1,0 +1,51 @@
+--- a/libavfilter/vf_scale_d3d11.c	2026-12-12 13:29:30.709821700 -0600
++++ b/libavfilter/vf_scale_d3d11.c	2026-12-12 17:44:51.885690100 -0600
+@@ -37,6 +37,8 @@
+     char *w_expr;
+     char *h_expr;
+     enum AVPixelFormat format;
++    int mode;
++    int warned_extension;
+ 
+     ///< D3D11 objects
+     ID3D11Device *device;
+@@ -265,6 +267,18 @@
+         goto fail;
+     }
+ 
++    ///< Ask the NVIDIA driver for RTX Video Super Resolution (the D3D11 stream extension also used by Chromium and VLC)
++    if (s->mode == 1) {
++        static const GUID nvidia_ppe_guid = { 0xd43ce1b3, 0x1f4b, 0x48ac, { 0xba, 0xee, 0xc3, 0xc2, 0x53, 0x75, 0xe6, 0xf7 } };
++        struct { UINT version; UINT method; UINT enable; } nvidia_vsr = { 1, 2, 1 };
++        hr = videoContext->lpVtbl->VideoProcessorSetStreamExtension(videoContext, s->processor, 0,
++                                                                   &nvidia_ppe_guid, sizeof(nvidia_vsr), &nvidia_vsr);
++        if (FAILED(hr) && !s->warned_extension) {
++            av_log(ctx, AV_LOG_WARNING, "RTX Video Super Resolution isn't available: HRESULT 0x%lX\n", hr);
++            s->warned_extension = 1;
++        }
++    }
++
+     ///< Process the frame
+     hr = videoContext->lpVtbl->VideoProcessorBlt(videoContext, s->processor, s->outputView, 0, 1, &stream);
+     if (FAILED(hr)) {
+@@ -386,7 +400,9 @@
+ 
+     AVD3D11VAFramesContext *frames_hwctx = frames_ctx->hwctx;
+     frames_hwctx->MiscFlags = 0;
+-    frames_hwctx->BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_VIDEO_ENCODER;
++    ///< Render targets only, as separate textures: NVIDIA's driver rejects NV12 texture arrays and the video-encoder bind flag
++    frames_hwctx->BindFlags = D3D11_BIND_RENDER_TARGET;
++    frames_ctx->initial_pool_size = 0;
+ 
+     ret = av_hwframe_ctx_init(s->hw_frames_ctx_out);
+     if (ret < 0) {
+@@ -441,6 +457,9 @@
+     { "width",  "Output video width",  OFFSET(w_expr), AV_OPT_TYPE_STRING, {.str = "iw"}, .flags = FLAGS },
+     { "height", "Output video height", OFFSET(h_expr), AV_OPT_TYPE_STRING, {.str = "ih"}, .flags = FLAGS },
+     { "format", "Output video pixel format", OFFSET(format), AV_OPT_TYPE_PIXEL_FMT, { .i64 = AV_PIX_FMT_NONE }, INT_MIN, INT_MAX, .flags=FLAGS },
++    { "mode", "Scaling mode", OFFSET(mode), AV_OPT_TYPE_INT, { .i64 = 0 }, 0, 1, .flags = FLAGS, .unit = "mode" },
++        { "standard", "Driver's standard scaler", 0, AV_OPT_TYPE_CONST, { .i64 = 0 }, 0, 0, FLAGS, .unit = "mode" },
++        { "nvidia", "NVIDIA RTX Video Super Resolution", 0, AV_OPT_TYPE_CONST, { .i64 = 1 }, 0, 0, FLAGS, .unit = "mode" },
+     { NULL }
+ };
+ 

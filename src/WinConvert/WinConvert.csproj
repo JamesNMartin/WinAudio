@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RootNamespace>WinConvert</RootNamespace>
+    <AssemblyName>WinConvert</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\WinConvert.ico</ApplicationIcon>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <UseWinUI>true</UseWinUI>
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\WinConvert.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\WinConvert.png" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WinConvert.Core\WinConvert.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <BundledFfmpegDir>$(MSBuildThisFileDirectory)..\..\build\ffmpeg\out\win-x64\</BundledFfmpegDir>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(BundledFfmpegDir)ffmpeg.exe')">
+    <Content Include="$(BundledFfmpegDir)**\*" Link="ffmpeg\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="PublishCli" AfterTargets="Publish">
+    <PropertyGroup>
+      <_CliProject>$(MSBuildThisFileDirectory)..\WinConvert.Cli\WinConvert.Cli.csproj</_CliProject>
+      <_CliProperties>Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishDir=$([System.IO.Path]::Combine($(MSBuildProjectDirectory), $(PublishDir)));Version=$(Version)</_CliProperties>
+    </PropertyGroup>
+    <MSBuild Projects="$(_CliProject)" Targets="Restore" Properties="$(_CliProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="$(_CliProject)" Targets="Publish" Properties="$(_CliProperties)" />
+  </Target>
+  <Target Name="CheckBundledFfmpeg" BeforeTargets="Build" Condition="!Exists('$(BundledFfmpegDir)ffmpeg.exe')">
+    <Error Condition="'$(Configuration)' == 'Release'" Text="The built-in FFmpeg is missing. Run build\ffmpeg\build.ps1 before building a release." />
+    <Warning Condition="'$(Configuration)' != 'Release'" Text="The built-in FFmpeg is missing, so WinConvert can't convert anything. Run build\ffmpeg\build.ps1." />
+  </Target>
+</Project>

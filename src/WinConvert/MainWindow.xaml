@@ -1,0 +1,877 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WinConvert.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="using:WinConvert.Core"
+    xmlns:vm="using:WinConvert.ViewModels"
+    Title="WinConvert">
+
+    <Grid RowDefinitions="Auto,*">
+        <Border
+            Grid.RowSpan="2"
+            Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+            Visibility="{x:Bind ViewModel.IsSolidBackground, Mode=OneWay}" />
+
+        <TitleBar x:Name="AppTitleBar" Title="WinConvert" Subtitle="Video and audio converter" Height="48">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/WinConvert.png" />
+            </TitleBar.IconSource>
+            <TitleBar.RightHeader>
+                <Button
+                    x:Name="SettingsButton"
+                    Click="OpenSettings_Click"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Width="40"
+                    Height="32"
+                    Padding="0"
+                    Margin="0,0,4,0"
+                    ToolTipService.ToolTip="Settings"
+                    AutomationProperties.Name="Settings">
+                    <FontIcon Glyph="&#xE713;" FontSize="16" />
+                </Button>
+            </TitleBar.RightHeader>
+        </TitleBar>
+
+        <SplitView
+            x:Name="SettingsView"
+            Grid.Row="1"
+            PanePlacement="Right"
+            DisplayMode="Overlay"
+            OpenPaneLength="360"
+            PaneBackground="{ThemeResource AcrylicInAppFillColorDefaultBrush}">
+
+            <SplitView.Pane>
+                <Grid RowDefinitions="Auto,*" BorderBrush="{ThemeResource SurfaceStrokeColorDefaultBrush}" BorderThickness="1,1,0,0">
+                    <Grid ColumnDefinitions="*,Auto" Padding="24,16,12,8">
+                        <TextBlock Text="Settings" Style="{StaticResource SubtitleTextBlockStyle}" VerticalAlignment="Center" />
+                        <Button
+                            Grid.Column="1"
+                            Click="CloseSettings_Click"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            ToolTipService.ToolTip="Close"
+                            AutomationProperties.Name="Close settings">
+                            <FontIcon Glyph="&#xE711;" FontSize="14" />
+                        </Button>
+                    </Grid>
+
+                    <ScrollViewer Grid.Row="1" Padding="24,0">
+                        <StackPanel Spacing="20" Padding="0,8,0,24">
+                            <TextBlock Text="Appearance" Style="{StaticResource BodyStrongTextBlockStyle}" />
+
+                            <RadioButtons Header="Theme" SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
+                                <RadioButton Content="Use system setting" />
+                                <RadioButton Content="Light" />
+                                <RadioButton Content="Dark" />
+                            </RadioButtons>
+
+                            <StackPanel Spacing="6">
+                                <RadioButtons Header="Background" SelectedIndex="{x:Bind ViewModel.BackdropIndex, Mode=TwoWay}">
+                                    <RadioButton Content="Acrylic" />
+                                    <RadioButton Content="Mica" />
+                                    <RadioButton Content="Mica Alt" />
+                                    <RadioButton Content="Solid" />
+                                </RadioButtons>
+                                <TextBlock
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                    TextWrapping="Wrap"
+                                    Text="Acrylic lets your desktop show through. Mica tints the window with your wallpaper's colors." />
+                            </StackPanel>
+
+                            <MenuFlyoutSeparator />
+
+                            <TextBlock Text="File Explorer" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <StackPanel Spacing="6">
+                                <ToggleSwitch
+                                    x:Name="ExplorerMenuSwitch"
+                                    Header="Show &#x201C;Convert with WinConvert&#x201D; when you right-click audio files and folders"
+                                    Toggled="ExplorerMenuSwitch_Toggled" />
+                                <TextBlock
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                    TextWrapping="Wrap"
+                                    Text="On Windows 11 it's under Show more options. Files you send there join the queue of the WinConvert window that's already open." />
+                            </StackPanel>
+
+                            <MenuFlyoutSeparator />
+
+                            <TextBlock Text="AI upscaling" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="{x:Bind ViewModel.Video.VsrStatusText, Mode=OneWay}" TextWrapping="Wrap" />
+                                <TextBlock
+                                    Visibility="{x:Bind ViewModel.Video.IsVsrTurnedOff, Mode=OneWay}"
+                                    Text="{x:Bind vm:VideoSettingsViewModel.VsrSetupSteps}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                                <Button Content="Check again" Click="CheckVsr_Click" />
+                                <TextBlock
+                                    Text="RTX Video Super Resolution is part of NVIDIA's graphics driver. Choose it under Video ▸ Picture when making videos bigger."
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <MenuFlyoutSeparator />
+
+                            <TextBlock Text="Keyboard shortcuts" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="6" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                                <TextBlock Text="Ctrl+O" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="Add files" />
+                                <TextBlock Grid.Row="1" Text="Ctrl+Shift+O" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Add a folder" />
+                                <TextBlock Grid.Row="2" Text="Ctrl+Enter" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Convert" />
+                                <TextBlock Grid.Row="3" Text="Esc" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Cancel the conversion" />
+                                <TextBlock Grid.Row="4" Text="Delete" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Remove the selected files from the list" />
+                                <TextBlock Grid.Row="5" Text="Ctrl+A" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Select every file in the list" />
+                            </Grid>
+
+                            <MenuFlyoutSeparator />
+
+                            <TextBlock Text="About" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            <StackPanel Spacing="4">
+                                <TextBlock Text="{x:Bind ViewModel.AppVersion}" />
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.EngineDescription, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap"
+                                    IsTextSelectionEnabled="True" />
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </SplitView.Pane>
+
+        <Grid ColumnDefinitions="*,420" ColumnSpacing="12" Padding="16,0,16,16">
+
+            <Grid RowDefinitions="Auto,Auto,*">
+                <InfoBar
+                    IsOpen="{x:Bind ViewModel.FfmpegMissing, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.FfmpegMissing, Mode=OneWay}"
+                    Margin="0,0,0,12"
+                    Severity="Error"
+                    IsClosable="False"
+                    Title="WinConvert's audio engine is missing"
+                    Message="Reinstall WinConvert to restore it." />
+
+                <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Click="AddFiles_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" ToolTipService.ToolTip="Add files (Ctrl+O)">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Modifiers="Control" Key="O" />
+                            </Button.KeyboardAccelerators>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                <TextBlock Text="Add files" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="AddFolder_Click" IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" ToolTipService.ToolTip="Add every audio file in a folder and its subfolders (Ctrl+Shift+O)">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Modifiers="Control,Shift" Key="O" />
+                            </Button.KeyboardAccelerators>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8F4;" FontSize="14" />
+                                <TextBlock Text="Add folder" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="16,0"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ViewModel.QueueSummary, Mode=OneWay}" />
+
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+                        <Button Content="Clear finished" Click="{x:Bind ViewModel.ClearFinished}" IsEnabled="{x:Bind ViewModel.CanEditQueue, Mode=OneWay}" />
+                        <Button Content="Clear all" Click="{x:Bind ViewModel.ClearAll}" IsEnabled="{x:Bind ViewModel.CanEditQueue, Mode=OneWay}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid
+                    Grid.Row="2"
+                    AllowDrop="True"
+                    DragOver="Queue_DragOver"
+                    DragLeave="Queue_DragLeave"
+                    Drop="Queue_Drop"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+
+                    <ListView
+                        x:Name="QueueList"
+                        KeyboardAcceleratorPlacementMode="Hidden"
+                        ItemsSource="{x:Bind ViewModel.Items}"
+                        SelectionMode="Extended"
+                        Padding="0,4"
+                        Visibility="{x:Bind ViewModel.HasItems, Mode=OneWay}">
+                        <ListView.KeyboardAccelerators>
+                            <KeyboardAccelerator Key="Delete" Invoked="RemoveSelected_Invoked" />
+                        </ListView.KeyboardAccelerators>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ConversionItem">
+                                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12" Padding="0,10">
+                                    <Grid Width="28" VerticalAlignment="Top" Margin="0,2,0,0">
+                                        <FontIcon
+                                            Glyph="{x:Bind StatusGlyph, Mode=OneWay}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            FontSize="18"
+                                            Visibility="{x:Bind IsNeutralTone, Mode=OneWay}" />
+                                        <FontIcon
+                                            Glyph="{x:Bind StatusGlyph, Mode=OneWay}"
+                                            Foreground="{ThemeResource SystemFillColorSuccessBrush}"
+                                            FontSize="18"
+                                            Visibility="{x:Bind IsSuccessTone, Mode=OneWay}" />
+                                        <FontIcon
+                                            Glyph="{x:Bind StatusGlyph, Mode=OneWay}"
+                                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                            FontSize="18"
+                                            Visibility="{x:Bind IsCriticalTone, Mode=OneWay}" />
+                                        <FontIcon
+                                            Glyph="{x:Bind StatusGlyph, Mode=OneWay}"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            FontSize="18"
+                                            Visibility="{x:Bind IsAccentTone, Mode=OneWay}" />
+                                        <ProgressRing IsActive="{x:Bind IsReading, Mode=OneWay}" Width="18" Height="18" />
+                                    </Grid>
+
+                                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock
+                                            Text="{x:Bind FileName}"
+                                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                                            TextTrimming="CharacterEllipsis"
+                                            ToolTipService.ToolTip="{x:Bind SourcePath}" />
+                                        <TextBlock
+                                            Text="{x:Bind Details, Mode=OneWay}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <StackPanel
+                                            Orientation="Horizontal"
+                                            Spacing="6"
+                                            Visibility="{x:Bind HasQualityWarning, Mode=OneWay}"
+                                            ToolTipService.ToolTip="Converting a file that's already compressed can't improve how it sounds.">
+                                            <FontIcon Glyph="&#xE7BA;" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" />
+                                            <TextBlock
+                                                Text="{x:Bind QualityWarning, Mode=OneWay}"
+                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            Text="{x:Bind Error, Mode=OneWay}"
+                                            Visibility="{x:Bind HasError, Mode=OneWay}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                            TextWrapping="Wrap"
+                                            MaxLines="3"
+                                            IsTextSelectionEnabled="True" />
+                                        <ProgressBar
+                                            Margin="0,6,0,0"
+                                            Value="{x:Bind Progress, Mode=OneWay}"
+                                            IsIndeterminate="{x:Bind IsQueued, Mode=OneWay}"
+                                            ShowPaused="{x:Bind IsQueued, Mode=OneWay}"
+                                            Visibility="{x:Bind ShowProgress, Mode=OneWay}" />
+                                    </StackPanel>
+
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind StatusText, Mode=OneWay}" />
+
+                                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                                        <Button
+                                            Click="Preview_Click"
+                                            Visibility="{x:Bind CanPreview, Mode=OneWay}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            ToolTipService.ToolTip="Preview with the current video settings">
+                                            <FontIcon Glyph="&#xE7B3;" FontSize="14" />
+                                        </Button>
+                                        <Button
+                                            Click="ShowInFolder_Click"
+                                            Visibility="{x:Bind IsDone, Mode=OneWay}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            ToolTipService.ToolTip="Show in File Explorer">
+                                            <FontIcon Glyph="&#xE838;" FontSize="14" />
+                                        </Button>
+                                        <Button
+                                            Click="Remove_Click"
+                                            IsEnabled="{x:Bind CanRemove, Mode=OneWay}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            ToolTipService.ToolTip="Remove from list">
+                                            <FontIcon Glyph="&#xE711;" FontSize="14" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <StackPanel
+                        Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="8"
+                        Padding="24">
+                        <FontIcon Glyph="&#xE8D6;" FontSize="56" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="Drop audio or video files here" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                        <TextBlock
+                            Text="Drop folders too: every audio file inside is added. Video files have their soundtrack extracted."
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            HorizontalAlignment="Center"
+                            HorizontalTextAlignment="Center"
+                            TextWrapping="Wrap"
+                            MaxWidth="360" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,12,0,0">
+                            <Button Style="{StaticResource AccentButtonStyle}" Content="Add files" Click="AddFiles_Click" />
+                            <Button Content="Add folder" Click="AddFolder_Click" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Border
+                        x:Name="DropOverlay"
+                        Visibility="Collapsed"
+                        IsHitTestVisible="False"
+                        CornerRadius="8"
+                        BorderThickness="2"
+                        BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                        Background="{ThemeResource SmokeFillColorDefaultBrush}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+                            <FontIcon Glyph="&#xE896;" FontSize="40" Foreground="White" />
+                            <TextBlock Text="Drop to add" Style="{StaticResource SubtitleTextBlockStyle}" Foreground="White" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Grid>
+
+            <Grid
+                Grid.Column="1"
+                RowDefinitions="*,Auto"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8">
+
+                <ScrollViewer Padding="20,0">
+                    <ContentControl IsEnabled="{x:Bind ViewModel.IsIdle, Mode=OneWay}" HorizontalContentAlignment="Stretch" IsTabStop="False">
+                    <StackPanel Spacing="14" Padding="0,16,0,20">
+
+                        <Grid ColumnDefinitions="*,Auto">
+                            <SelectorBar x:Name="ModeBar" SelectionChanged="ModeBar_SelectionChanged" Margin="-8,0,0,0">
+                                <SelectorBarItem Text="Video" ToolTipService.ToolTip="Convert videos (and their audio, subtitles and chapters)">
+                                    <SelectorBarItem.Icon>
+                                        <FontIcon Glyph="&#xE714;" />
+                                    </SelectorBarItem.Icon>
+                                </SelectorBarItem>
+                                <SelectorBarItem Text="Audio" ToolTipService.ToolTip="Convert to an audio format; from videos, only the sound is kept">
+                                    <SelectorBarItem.Icon>
+                                        <FontIcon Glyph="&#xE8D6;" />
+                                    </SelectorBarItem.Icon>
+                                </SelectorBarItem>
+                            </SelectorBar>
+                            <DropDownButton Grid.Column="1" VerticalAlignment="Center" Content="Presets" ToolTipService.ToolTip="Built-in presets, or save these settings for later">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout x:Name="PresetsMenu" Placement="BottomEdgeAlignedRight" Opening="PresetsMenu_Opening" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </Grid>
+
+                        <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.IsVideoMode, Mode=OneWay}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                <FontIcon Glyph="&#xE8B7;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Grid.Column="1" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                    <Run Text="Preset:" />
+                                    <Run Text="{x:Bind ViewModel.Video.PresetName, Mode=OneWay}" FontWeight="SemiBold" />
+                                </TextBlock>
+                            </Grid>
+
+                            <ComboBox
+                                Header="Container"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{x:Bind ViewModel.Video.Containers}"
+                                SelectedIndex="{x:Bind ViewModel.Video.ContainerIndex, Mode=TwoWay}" />
+                            <TextBlock
+                                Margin="0,-8,0,0"
+                                Text="{x:Bind ViewModel.Video.ContainerDescription, Mode=OneWay}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+
+                            <SelectorBar x:Name="SectionBar" SelectionChanged="SectionBar_SelectionChanged" Margin="-8,0">
+                                <SelectorBarItem Text="Video" IsSelected="True" />
+                                <SelectorBarItem Text="Picture" />
+                                <SelectorBarItem Text="Filters" />
+                                <SelectorBarItem Text="Audio" />
+                                <SelectorBarItem Text="Subtitles" />
+                                <SelectorBarItem Text="More" />
+                            </SelectorBar>
+
+                            <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.ShowVideo, Mode=OneWay}">
+                                <ComboBox
+                                    Header="Video codec"
+                                    HorizontalAlignment="Stretch"
+                                    ItemsSource="{x:Bind ViewModel.Video.Codecs, Mode=OneWay}"
+                                    SelectedIndex="{x:Bind ViewModel.Video.CodecIndex, Mode=TwoWay}" />
+                                <TextBlock
+                                    Margin="0,-8,0,0"
+                                    Text="{x:Bind ViewModel.Video.CodecDescription, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+
+                                <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.IsEncoding, Mode=OneWay}">
+                                    <ComboBox
+                                        Header="Encoder"
+                                        HorizontalAlignment="Stretch"
+                                        ItemsSource="{x:Bind ViewModel.Video.Encoders, Mode=OneWay}"
+                                        SelectedIndex="{x:Bind ViewModel.Video.EncoderIndex, Mode=TwoWay}" />
+                                    <TextBlock
+                                        Margin="0,-8,0,0"
+                                        Text="{x:Bind ViewModel.Video.EncoderDescription, Mode=OneWay}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+
+                                <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.HasQualitySettings, Mode=OneWay}">
+                                    <ComboBox
+                                        Header="Quality"
+                                        HorizontalAlignment="Stretch"
+                                        ItemsSource="{x:Bind vm:VideoSettingsViewModel.RateControlOptions}"
+                                        SelectedIndex="{x:Bind ViewModel.Video.RateControlIndex, Mode=TwoWay}" />
+                                    <StackPanel Spacing="2" Margin="0,-6,0,0" Visibility="{x:Bind ViewModel.Video.IsConstantQuality, Mode=OneWay}">
+                                        <Slider
+                                            Minimum="10"
+                                            Maximum="40"
+                                            StepFrequency="1"
+                                            IsDirectionReversed="True"
+                                            Value="{x:Bind ViewModel.Video.Quality, Mode=TwoWay}"
+                                            AutomationProperties.Name="Constant quality (RF)" />
+                                        <Grid ColumnDefinitions="Auto,*,Auto">
+                                            <TextBlock Text="Smaller" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                            <TextBlock Grid.Column="1" HorizontalAlignment="Center" Text="{x:Bind ViewModel.Video.QualityText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                            <TextBlock Grid.Column="2" Text="Better" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <NumberBox
+                                        Header="Video bitrate (kbps)"
+                                        Visibility="{x:Bind ViewModel.Video.IsAverageBitrate, Mode=OneWay}"
+                                        Value="{x:Bind ViewModel.Video.BitrateKbps, Mode=TwoWay}"
+                                        Minimum="100"
+                                        Maximum="200000"
+                                        SmallChange="500"
+                                        LargeChange="2000"
+                                        SpinButtonPlacementMode="Compact" />
+                                    <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.Video.IsTargetSize, Mode=OneWay}">
+                                        <NumberBox
+                                            Header="File size (MB)"
+                                            Value="{x:Bind ViewModel.Video.TargetSizeMb, Mode=TwoWay}"
+                                            Minimum="1"
+                                            Maximum="100000"
+                                            SmallChange="1"
+                                            LargeChange="10"
+                                            SpinButtonPlacementMode="Compact" />
+                                        <TextBlock
+                                            Text="WinConvert works out the bitrate from each video's length, after the audio."
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <CheckBox
+                                        Content="Two-pass encoding (more accurate size, takes longer)"
+                                        Visibility="{x:Bind ViewModel.Video.TwoPassAvailable, Mode=OneWay}"
+                                        IsChecked="{x:Bind ViewModel.Video.TwoPass, Mode=TwoWay}" />
+
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="Encoder speed" />
+                                        <Slider Minimum="1" Maximum="5" StepFrequency="1" TickFrequency="1" TickPlacement="BottomRight" Value="{x:Bind ViewModel.Video.Speed, Mode=TwoWay}" AutomationProperties.Name="Encoder speed" />
+                                        <TextBlock Text="{x:Bind ViewModel.Video.SpeedText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <ComboBox Header="Color depth" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.DepthOptions}" SelectedIndex="{x:Bind ViewModel.Video.DepthIndex, Mode=TwoWay}" />
+                                        <ComboBox Grid.Column="1" Header="HDR videos" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.HdrOptions}" SelectedIndex="{x:Bind ViewModel.Video.HdrIndex, Mode=TwoWay}"
+                                                  ToolTipService.ToolTip="HDR is kept for 10-bit H.265, AV1 and VP9. H.264 and 8-bit output are always converted to SDR." />
+                                    </Grid>
+                                </StackPanel>
+
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Visibility="{x:Bind ViewModel.Video.HasQualitySettings, Mode=OneWay}">
+                                    <ComboBox Header="Frame rate" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.FrameRateModeOptions}" SelectedIndex="{x:Bind ViewModel.Video.FrameRateModeIndex, Mode=TwoWay}" />
+                                    <ComboBox Grid.Column="1" Header=" " HorizontalAlignment="Stretch" IsEnabled="{x:Bind ViewModel.Video.FrameRateEnabled, Mode=OneWay}" ItemsSource="{x:Bind ViewModel.Video.FrameRates}" SelectedIndex="{x:Bind ViewModel.Video.FrameRateIndex, Mode=TwoWay}" />
+                                </Grid>
+                            </StackPanel>
+
+                            <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.ShowPicture, Mode=OneWay}">
+                                <TextBlock
+                                    Visibility="{x:Bind ViewModel.Video.IsCopy, Mode=OneWay}"
+                                    Text="Picture settings don't apply when the video is kept as is."
+                                    TextWrapping="Wrap"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <ComboBox Header="Resolution (at most)" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Video.Resolutions}" SelectedIndex="{x:Bind ViewModel.Video.ResolutionIndex, Mode=TwoWay}" />
+                                <CheckBox Margin="0,-8,0,0" Content="Allow making videos bigger (upscaling)" IsChecked="{x:Bind ViewModel.Video.AllowUpscale, Mode=TwoWay}"
+                                          ToolTipService.ToolTip="Upscaling makes bigger files but doesn't add detail." />
+                                <ComboBox
+                                    Header="Upscaler"
+                                    HorizontalAlignment="Stretch"
+                                    IsEnabled="{x:Bind ViewModel.Video.AllowUpscale, Mode=OneWay}"
+                                    ItemsSource="{x:Bind vm:VideoSettingsViewModel.UpscalerOptions}"
+                                    SelectedIndex="{x:Bind ViewModel.Video.UpscalerIndex, Mode=TwoWay}" />
+                                <StackPanel Spacing="6" Margin="0,-8,0,0" Visibility="{x:Bind ViewModel.Video.IsRtxUpscalerChosen, Mode=OneWay}">
+                                    <TextBlock
+                                        Text="{x:Bind ViewModel.Video.VsrStatusText, Mode=OneWay}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap" />
+                                    <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.Video.ShowVsrSetup, Mode=OneWay}">
+                                        <TextBlock
+                                            Text="{x:Bind vm:VideoSettingsViewModel.VsrSetupSteps}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            TextWrapping="Wrap" />
+                                        <Button Content="Check again" Click="CheckVsr_Click" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ComboBox Header="Crop" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.CropOptions}" SelectedIndex="{x:Bind ViewModel.Video.CropIndex, Mode=TwoWay}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowSpacing="8" RowDefinitions="Auto,Auto" Visibility="{x:Bind ViewModel.Video.IsCustomCrop, Mode=OneWay}">
+                                    <NumberBox Header="Top" Value="{x:Bind ViewModel.Video.CropTop, Mode=TwoWay}" Minimum="0" Maximum="4000" SpinButtonPlacementMode="Compact" />
+                                    <NumberBox Grid.Column="1" Header="Bottom" Value="{x:Bind ViewModel.Video.CropBottom, Mode=TwoWay}" Minimum="0" Maximum="4000" SpinButtonPlacementMode="Compact" />
+                                    <NumberBox Grid.Row="1" Header="Left" Value="{x:Bind ViewModel.Video.CropLeft, Mode=TwoWay}" Minimum="0" Maximum="4000" SpinButtonPlacementMode="Compact" />
+                                    <NumberBox Grid.Row="1" Grid.Column="1" Header="Right" Value="{x:Bind ViewModel.Video.CropRight, Mode=TwoWay}" Minimum="0" Maximum="4000" SpinButtonPlacementMode="Compact" />
+                                </Grid>
+                                <ComboBox Header="Rotate or flip" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.TransformOptions}" SelectedIndex="{x:Bind ViewModel.Video.TransformIndex, Mode=TwoWay}" />
+                                <TextBlock
+                                    Text="Use the preview button on a video in the list to check crop and size before converting."
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.ShowFilters, Mode=OneWay}">
+                                <ComboBox Header="Deinterlace" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.DeinterlaceOptions}" SelectedIndex="{x:Bind ViewModel.Video.DeinterlaceIndex, Mode=TwoWay}" />
+                                <ComboBox Header="Denoise" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.StrengthOptions}" SelectedIndex="{x:Bind ViewModel.Video.DenoiseIndex, Mode=TwoWay}" />
+                                <ComboBox Header="Sharpen" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.StrengthOptions}" SelectedIndex="{x:Bind ViewModel.Video.SharpenIndex, Mode=TwoWay}" />
+                                <StackPanel>
+                                    <CheckBox Content="Deblock (smooth out blocky old videos)" IsChecked="{x:Bind ViewModel.Video.Deblock, Mode=TwoWay}" />
+                                    <CheckBox Content="Black and white" IsChecked="{x:Bind ViewModel.Video.Grayscale, Mode=TwoWay}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.ShowAudio, Mode=OneWay}">
+                                <ComboBox Header="Audio tracks" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.TrackOptions}" SelectedIndex="{x:Bind ViewModel.Video.AudioTracksIndex, Mode=TwoWay}" />
+                                <TextBox Header="Languages" PlaceholderText="For example: eng, jpn" Visibility="{x:Bind ViewModel.Video.AudioByLanguage, Mode=OneWay}"
+                                         Text="{x:Bind ViewModel.Video.AudioLanguages, Mode=TwoWay}" />
+                                <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.HasAudioTracks, Mode=OneWay}">
+                                    <ComboBox Header="Audio codec" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Video.AudioCodecs, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.Video.AudioCodecIndex, Mode=TwoWay}" />
+                                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                        <ComboBox Header="Channels" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.MixdownOptions}" SelectedIndex="{x:Bind ViewModel.Video.MixdownIndex, Mode=TwoWay}" />
+                                        <ComboBox Grid.Column="1" Header="Bitrate" HorizontalAlignment="Stretch" ItemsSource="{x:Bind ViewModel.Video.AudioBitrates}" SelectedIndex="{x:Bind ViewModel.Video.AudioBitrateIndex, Mode=TwoWay}" />
+                                    </Grid>
+                                    <CheckBox Content="Even out loudness" IsChecked="{x:Bind ViewModel.Video.NormalizeAudio, Mode=TwoWay}" />
+                                    <TextBlock
+                                        Text="Automatic keeps each track as it is when the container supports it, and converts the rest to AAC (Opus for WebM)."
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.ShowSubtitles, Mode=OneWay}">
+                                <ComboBox Header="Subtitle tracks" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.TrackOptions}" SelectedIndex="{x:Bind ViewModel.Video.SubtitlesIndex, Mode=TwoWay}" />
+                                <TextBox Header="Languages" PlaceholderText="For example: eng" Visibility="{x:Bind ViewModel.Video.SubtitlesByLanguage, Mode=OneWay}"
+                                         Text="{x:Bind ViewModel.Video.SubtitleLanguages, Mode=TwoWay}" />
+                                <ComboBox Header="Burn into the picture" HorizontalAlignment="Stretch" ItemsSource="{x:Bind vm:VideoSettingsViewModel.BurnInOptions}" SelectedIndex="{x:Bind ViewModel.Video.BurnInIndex, Mode=TwoWay}" />
+                                <CheckBox Content="Add subtitle files with the same name (.srt, .ass, .vtt)" IsChecked="{x:Bind ViewModel.Video.IncludeSubtitleFiles, Mode=TwoWay}"
+                                          ToolTipService.ToolTip="For Movie.mkv, adds Movie.srt or Movie.en.srt from the same folder." />
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.Video.SubtitleNote, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+
+                            <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.Video.ShowMore, Mode=OneWay}">
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <TextBox Header="Start at" PlaceholderText="Beginning" Text="{x:Bind ViewModel.Video.StartText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBox Grid.Column="1" Header="End at" PlaceholderText="End" Text="{x:Bind ViewModel.Video.EndText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+                                <TextBlock
+                                    Margin="0,-8,0,0"
+                                    Text="{x:Bind ViewModel.Video.RangeError, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.Video.HasRangeError, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                                <StackPanel>
+                                    <CheckBox Content="Keep chapters" IsChecked="{x:Bind ViewModel.Video.KeepChapters, Mode=TwoWay}" />
+                                    <CheckBox Content="Keep title and other details" IsChecked="{x:Bind ViewModel.Video.KeepMetadata, Mode=TwoWay}" />
+                                    <CheckBox Content="Optimize for web streaming" IsChecked="{x:Bind ViewModel.Video.WebOptimized, Mode=TwoWay}"
+                                              Visibility="{x:Bind ViewModel.Video.IsMp4OrMov, Mode=OneWay}"
+                                              ToolTipService.ToolTip="Puts the index at the start so videos can play while they download." />
+                                    <CheckBox Content="Use the GPU to decode videos" IsChecked="{x:Bind ViewModel.Video.HardwareDecoding, Mode=TwoWay}"
+                                              ToolTipService.ToolTip="Faster. WinConvert falls back to the CPU automatically if the GPU can't decode a file." />
+                                </StackPanel>
+                                <TextBlock
+                                    Text="{x:Bind ViewModel.Video.GpuSummary, Mode=OneWay}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.IsAudioMode, Mode=OneWay}">
+                        <StackPanel
+                            Spacing="6"
+                            Padding="12"
+                            CornerRadius="6"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                            Visibility="{x:Bind ViewModel.ShowMixedChoice, Mode=OneWay}">
+                            <TextBlock Text="{x:Bind ViewModel.MixedQueueText, Mode=OneWay}" TextWrapping="Wrap" />
+                            <RadioButtons SelectedIndex="{x:Bind ViewModel.MixedVideoIndex, Mode=TwoWay}">
+                                <RadioButton Content="Convert them with the Video settings" />
+                                <RadioButton Content="Keep only their sound, with these settings" />
+                            </RadioButtons>
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="FormatBox"
+                            Header="Format"
+                            HorizontalAlignment="Stretch"
+                            MaxDropDownHeight="600"
+                            ItemsSource="{x:Bind ViewModel.Formats, Mode=OneWay}"
+                            SelectedIndex="{x:Bind ViewModel.SelectedFormatIndex, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:AudioFormat">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                        <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{x:Bind Extension}"
+                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            VerticalAlignment="Center" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <StackPanel Spacing="4" Margin="0,-6,0,0">
+                            <TextBlock
+                                Text="{x:Bind ViewModel.FormatDescription, Mode=OneWay}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                Text="{x:Bind ViewModel.FormatHint, Mode=OneWay}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <ComboBox
+                            Header="Quality"
+                            HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Bind ViewModel.Presets, Mode=OneWay}"
+                            SelectedIndex="{x:Bind ViewModel.SelectedPresetIndex, Mode=TwoWay}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="core:QualityPreset">
+                                    <TextBlock Text="{x:Bind Label}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+
+                        <InfoBar
+                            Margin="0,-4,0,0"
+                            Severity="Informational"
+                            IsClosable="False"
+                            IsOpen="{x:Bind ViewModel.HasQualityAdvice, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.HasQualityAdvice, Mode=OneWay}"
+                            Title="This won't improve the sound"
+                            Message="{x:Bind ViewModel.QualityAdvice, Mode=OneWay}" />
+                        </StackPanel>
+
+                        <TextBlock Text="Save to" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,10,0,0" />
+
+                        <RadioButtons SelectedIndex="{x:Bind ViewModel.SaveLocationIndex, Mode=TwoWay}">
+                            <RadioButton Content="Same folder as the original" />
+                            <RadioButton Content="A folder I choose" />
+                        </RadioButtons>
+
+                        <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.UseCustomFolder, Mode=OneWay}">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox Text="{x:Bind ViewModel.OutputFolder, Mode=TwoWay}" PlaceholderText="Choose a folder…" />
+                                <Button Grid.Column="1" Content="Browse…" Click="BrowseOutput_Click" />
+                            </Grid>
+                            <CheckBox
+                                Content="Recreate subfolders of added folders"
+                                IsChecked="{x:Bind ViewModel.PreserveFolderStructure, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <ComboBox
+                            Header="If a file with that name already exists"
+                            HorizontalAlignment="Stretch"
+                            SelectedIndex="{x:Bind ViewModel.ExistingPolicyIndex, Mode=TwoWay}">
+                            <x:String>Keep both (number the new file)</x:String>
+                            <x:String>Replace it</x:String>
+                            <x:String>Skip that file</x:String>
+                        </ComboBox>
+
+                        <StackPanel Spacing="4">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                                <TextBox
+                                    Header="File names"
+                                    PlaceholderText="Same as the original"
+                                    Text="{x:Bind ViewModel.NamePattern, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Grid.Column="1"
+                                    VerticalAlignment="Bottom"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="8,7"
+                                    AutomationProperties.Name="How file name patterns work"
+                                    ToolTipService.ToolTip="How file name patterns work">
+                                    <FontIcon Glyph="&#xE946;" FontSize="14" />
+                                    <Button.Flyout>
+                                        <Flyout>
+                                            <TextBlock Text="{x:Bind vm:MainViewModel.NamePatternHelp}" TextWrapping="Wrap" MaxWidth="320" IsTextSelectionEnabled="True" />
+                                        </Flyout>
+                                    </Button.Flyout>
+                                </Button>
+                            </Grid>
+                            <TextBlock
+                                Text="{x:Bind ViewModel.NamePatternError, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.HasNamePatternError, Mode=OneWay}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <StackPanel Spacing="14" Visibility="{x:Bind ViewModel.IsAudioMode, Mode=OneWay}">
+                        <TextBlock Text="Options" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,10,0,0" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <ComboBox
+                                Header="Sample rate"
+                                HorizontalAlignment="Stretch"
+                                ItemsSource="{x:Bind ViewModel.SampleRateOptions, Mode=OneWay}"
+                                SelectedIndex="{x:Bind ViewModel.SelectedSampleRateIndex, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice">
+                                        <TextBlock Text="{x:Bind Label}" TextTrimming="CharacterEllipsis" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ComboBox
+                                Grid.Column="1"
+                                Header="Channels"
+                                HorizontalAlignment="Stretch"
+                                IsEnabled="{x:Bind ViewModel.ChannelsEnabled, Mode=OneWay}"
+                                ItemsSource="{x:Bind ViewModel.ChannelOptions}"
+                                SelectedIndex="{x:Bind ViewModel.SelectedChannelsIndex, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:Choice">
+                                        <TextBlock Text="{x:Bind Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+
+                        <StackPanel Spacing="0">
+                            <CheckBox
+                                Content="Even out loudness"
+                                IsChecked="{x:Bind ViewModel.Normalize, Mode=TwoWay}"
+                                ToolTipService.ToolTip="Normalizes every file to −16 LUFS (EBU R128) so tracks play at the same volume." />
+                            <CheckBox Content="Keep tags (title, artist, album…)" IsChecked="{x:Bind ViewModel.KeepMetadata, Mode=TwoWay}" />
+                            <CheckBox
+                                Content="Keep album art"
+                                IsChecked="{x:Bind ViewModel.KeepCoverArt, Mode=TwoWay}"
+                                IsEnabled="{x:Bind ViewModel.CoverArtSupported, Mode=OneWay}"
+                                ToolTipService.ToolTip="Available for MP3, M4A, M4B and FLAC." />
+                        </StackPanel>
+
+                        <NumberBox
+                            Header="Files to convert at the same time"
+                            Value="{x:Bind ViewModel.ParallelJobs, Mode=TwoWay}"
+                            Minimum="1"
+                            Maximum="{x:Bind vm:MainViewModel.MaxParallelJobs}"
+                            SmallChange="1"
+                            LargeChange="4"
+                            SpinButtonPlacementMode="Inline" />
+                        <TextBlock
+                            Margin="0,-8,0,0"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            TextWrapping="Wrap"
+                            Text="Each file is encoded on its own processor core, so a batch finishes many times faster than one file at a time." />
+
+                        </StackPanel>
+
+                        <TextBlock Text="After converting" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,10,0,0" />
+                        <StackPanel Spacing="0">
+                            <CheckBox Content="Open the folder with the converted files" IsChecked="{x:Bind ViewModel.OpenFolderWhenDone, Mode=TwoWay}" />
+                            <CheckBox
+                                Content="Move the originals to the Recycle Bin"
+                                IsChecked="{x:Bind ViewModel.RecycleOriginals, Mode=TwoWay}"
+                                ToolTipService.ToolTip="Only after a file converts successfully. Files on drives without a Recycle Bin are kept." />
+                        </StackPanel>
+                    </StackPanel>
+                    </ContentControl>
+                </ScrollViewer>
+
+                <StackPanel
+                    Grid.Row="1"
+                    Padding="20,14,20,20"
+                    Spacing="10"
+                    BorderThickness="0,1,0,0"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                    <ProgressBar Value="{x:Bind ViewModel.OverallProgress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                    <TextBlock
+                        Text="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Button
+                            Style="{StaticResource AccentButtonStyle}"
+                            HorizontalAlignment="Stretch"
+                            Height="40"
+                            Click="Convert_Click"
+                            ToolTipService.ToolTip="Convert (Ctrl+Enter)"
+                            IsEnabled="{x:Bind ViewModel.CanStart, Mode=OneWay}">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Modifiers="Control" Key="Enter" />
+                            </Button.KeyboardAccelerators>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE768;" FontSize="14" Visibility="{x:Bind ViewModel.IsConvertStep, Mode=OneWay}" />
+                                <TextBlock Text="{x:Bind ViewModel.ConvertButtonText, Mode=OneWay}" />
+                                <FontIcon Glyph="&#xE72A;" FontSize="14" Visibility="{x:Bind ViewModel.IsNextStep, Mode=OneWay}" />
+                            </StackPanel>
+                        </Button>
+                        <Button
+                            Grid.Column="1"
+                            Height="40"
+                            Content="Cancel"
+                            ToolTipService.ToolTip="Cancel (Esc)"
+                            Click="{x:Bind ViewModel.Cancel}"
+                            Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}">
+                            <Button.KeyboardAccelerators>
+                                <KeyboardAccelerator Key="Escape" />
+                            </Button.KeyboardAccelerators>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Grid>
+        </SplitView>
+    </Grid>
+</Window>

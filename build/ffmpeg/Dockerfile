@@ -11,6 +11,7 @@ RUN apt-get update \
 RUN update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix \
  && update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
 
-RUN rm -f /usr/x86_64-w64-mingw32/lib/libwinpthread.dll.a /usr/x86_64-w64-mingw32/lib/libpthread.dll.a
+RUN rm -f /usr/x86_64-w64-mingw32/lib/libwinpthread.dll.a /usr/x86_64-w64-mingw32/lib/libpthread.dll.a \
+ && rm -f /usr/lib/gcc/x86_64-w64-mingw32/*-posix/libstdc++.dll.a /usr/lib/gcc/x86_64-w64-mingw32/*-win32/libstdc++.dll.a
 
 WORKDIR /work

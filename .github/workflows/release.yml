@@ -32,7 +32,7 @@ jobs:
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             $v = $env:GITHUB_REF_NAME -replace '^v', ''
           } else {
-            $v = ([xml](Get-Content src/WinAudio/WinAudio.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            $v = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
             $v = "$v-ci.$env:GITHUB_RUN_NUMBER"
           }
           if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "'$env:GITHUB_REF_NAME' isn't a version tag like v1.2.0" }
@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: build/ffmpeg/out
-          key: ffmpeg-${{ hashFiles('build/ffmpeg/Dockerfile', 'build/ffmpeg/build.sh', 'build/ffmpeg/build.ps1') }}
+          key: ffmpeg-${{ hashFiles('build/ffmpeg/Dockerfile', 'build/ffmpeg/build.sh', 'build/ffmpeg/build.ps1', 'build/ffmpeg/patches/*') }}
 
       - name: Build FFmpeg
         if: steps.cache.outputs.cache-hit != 'true'
@@ -63,11 +63,11 @@ jobs:
         run: |
           mkdir -p dist
           cd build/ffmpeg/out/sources
-          zip -q -r "$GITHUB_WORKSPACE/dist/WinAudio-${{ steps.version.outputs.version }}-ffmpeg-sources.zip" .
+          zip -q -r "$GITHUB_WORKSPACE/dist/WinConvert-${{ steps.version.outputs.version }}-ffmpeg-sources.zip" .
 
       - uses: actions/upload-artifact@v5
         with:
-          name: WinAudio-${{ steps.version.outputs.version }}-ffmpeg-sources
+          name: WinConvert-${{ steps.version.outputs.version }}-ffmpeg-sources
           path: dist/*.zip
           if-no-files-found: error
           compression-level: 0
@@ -111,32 +111,32 @@ jobs:
       - name: Test
         if: matrix.test
         env:
-          WINAUDIO_TEST_FFMPEG: ${{ github.workspace }}\build\ffmpeg\out\win-x64
-        run: dotnet test tests/WinAudio.Core.Tests -c Release --logger "console;verbosity=minimal"
+          WINCONVERT_TEST_FFMPEG: ${{ github.workspace }}\build\ffmpeg\out\win-x64
+        run: dotnet test tests/WinConvert.Core.Tests -c Release --logger "console;verbosity=minimal"
 
       - name: Publish
         run: >
-          dotnet publish src/WinAudio/WinAudio.csproj
+          dotnet publish src/WinConvert/WinConvert.csproj
           -c Release -r ${{ matrix.rid }} -p:Platform=${{ matrix.arch }} --self-contained
           -p:Version=${{ env.VERSION }}
-          -o publish/WinAudio
+          -o publish/WinConvert
 
       - name: Check the package
         shell: pwsh
         run: |
-          foreach ($f in 'WinAudio.exe', 'ffmpeg\ffmpeg.exe', 'ffmpeg\ffprobe.exe', 'ffmpeg\licenses') {
-            if (-not (Test-Path "publish/WinAudio/$f")) { throw "The published app is missing $f" }
+          foreach ($f in 'WinConvert.exe', 'winconvert-cli.exe', 'ffmpeg\ffmpeg.exe', 'ffmpeg\ffprobe.exe', 'ffmpeg\licenses') {
+            if (-not (Test-Path "publish/WinConvert/$f")) { throw "The published app is missing $f" }
           }
 
       - name: Zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path publish/WinAudio -DestinationPath "dist/WinAudio-$env:VERSION-${{ matrix.rid }}.zip"
+          Compress-Archive -Path publish/WinConvert -DestinationPath "dist/WinConvert-$env:VERSION-${{ matrix.rid }}.zip"
 
       - uses: actions/upload-artifact@v5
         with:
-          name: WinAudio-${{ env.VERSION }}-${{ matrix.rid }}
+          name: WinConvert-${{ env.VERSION }}-${{ matrix.rid }}
           path: dist/*.zip
           if-no-files-found: error
           compression-level: 0
@@ -153,7 +153,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          pattern: WinAudio-*
+          pattern: WinConvert-*
           path: dist
           merge-multiple: true
 
@@ -165,6 +165,6 @@ jobs:
           [[ $VERSION == *-* ]] && prerelease=(--prerelease)
           gh release create "$GITHUB_REF_NAME" dist/*.zip \
             --repo "$GITHUB_REPOSITORY" \
-            --title "WinAudio $VERSION" \
+            --title "WinConvert $VERSION" \
             --generate-notes \
             "${prerelease[@]}"
